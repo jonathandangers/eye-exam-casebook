@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to drive the slit lamp · Eye Emergencies Hub</title>
-<meta name="claude:search" content="Interactive 3D slit lamp trainer. Turn the knobs, switches and joystick on a model slit lamp and watch the eyepiece view change. Explore mode explains nine controls; fix-it mode sets up a lamp that is not working and asks you to find the cause. Dark exam room look.">
+<meta name="claude:search" content="Interactive 3D trainer for the Haag-Streit BQ 900 LED slit lamp. Turn the knobs, switches and joystick on a model slit lamp and watch the eyepiece view change. Explore mode explains ten controls; fix-it mode sets up a lamp that is not working and asks you to find the cause. Dark exam room look.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -37,9 +37,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 .stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .stage canvas.hot{cursor:pointer}
 .stage canvas.drag{cursor:grabbing}
-.pin{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:1px solid #0008;background:#e8eef4;color:#0a0e13;font:500 13px/1 var(--font-mono);will-change:transform}
+.pin{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:1px solid #0008;background:#e8eef4;color:#0a0e13;font:500 13px/1 var(--font-mono);will-change:transform;pointer-events:none;display:grid;place-items:center}
 .pin.on{background:var(--lamp)}
-.tip{position:absolute;left:12px;bottom:10px;font-size:.84rem;color:var(--muted);pointer-events:none;max-width:70%;padding:3px 8px;border-radius:6px;background:#0a0e13cc}
+.tip{position:absolute;left:10px;top:10px;font-size:.84rem;color:var(--muted);pointer-events:none;max-width:58%;padding:3px 8px;border-radius:6px;background:#0a0e13cc}
 .fail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
 
 .eye{position:absolute;top:8px;right:8px;width:34%;max-width:170px;z-index:3;pointer-events:none}
@@ -84,7 +84,7 @@ footer p{margin:0 0 4px}
   <header>
     <a class="back" href="./index.html#/exam/slit">← 8-point exam</a>
     <h1>How to drive the slit lamp</h1>
-    <p>Drag a knob, tap a switch, push the joystick. The eyepiece shows what you would see.</p>
+    <p>Haag-Streit BQ 900 LED. Drag a knob, tap a switch, push the joystick. The eyepiece shows what you would see.</p>
   </header>
 
   <div class="bar">
@@ -106,7 +106,7 @@ footer p{margin:0 0 4px}
   <div class="layout">
     <div class="stage" id="stage">
       <canvas id="view" aria-label="3D slit lamp. Every control is also in the control list on this page."></canvas>
-      <div id="pins"></div>
+      <div id="pins" aria-hidden="true"></div>
       <div class="tip" id="tip">Drag the background to look around</div>
       <div class="fail" id="fail">This view needs WebGL, which this browser did not provide. Try a current version of Safari, Chrome or Edge.</div>
     </div>
@@ -119,13 +119,14 @@ footer p{margin:0 0 4px}
       <section class="card" id="card" aria-label="Selected control"></section>
     </div>
     <details id="listwrap" open>
-      <summary>All nine controls</summary>
+      <summary>All ten controls</summary>
       <div class="list" id="list"></div>
     </details>
   </div>
 
   <footer>
-    <p>Generic teaching model. Knob positions vary by manufacturer, so find each of these on your own lamp. The eye has fluorescein in it, which is why the cobalt filter shows an abrasion.</p>
+    <p>Simplified teaching model. Control positions follow the Haag-Streit BQ 900 and LI 900 instructions for use (2023). The power supply and dials may be mounted elsewhere on your table. The fixed apertures, fixation star, gray and red-free filters, slit rotation and eyepiece adjustment are not simulated.</p>
+    <p>The eye has fluorescein in it, which is why blue light shows an abrasion. Not made or endorsed by Haag-Streit.</p>
   </footer>
 </main>
 
@@ -140,12 +141,16 @@ var clamp = function(v, a, b){ return Math.max(a, Math.min(b, v)); };
    x: scope left/right (patient's right eye is at -3.2)   z: focus error, 0 is sharp, + is too far back
    lift: scope height   chin: chin rest height. Both 0 when the eye sits at the canthus mark. */
 var EYE_X = -3.2;
-var WALKUP = { power:0, bright:0.6, chin:-1.2, lock:0, x:-2.4, z:2.2, lift:0.6, width:0.45, slit:0.7, filter:0 };
-var READY  = { power:1, bright:0.7, chin:0, lock:0, x:EYE_X, z:0, lift:0, width:0.3, slit:0.7, filter:0 };
+var WALKUP = { power:0, bright:0.5, back:0, chin:-1.2, lock:0, x:-2.4, z:2.2, lift:0.6, width:0.45, disc:0.55, mag:1 };
+var READY  = { power:1, bright:0.6, back:0, chin:0, lock:0, x:EYE_X, z:0, lift:0, width:0.3, disc:0.55, mag:1 };
 var S = Object.assign({}, WALKUP);
-var RANGE = { bright:[0,1], chin:[-4,4], x:[-6.5,4.5], z:[-1.5,4], lift:[-3,3], width:[0,1], slit:[0,1] };
+var RANGE = { bright:[0,1], back:[0,1], chin:[-4,4], x:[-6.5,3.7], z:[-1.5,4], lift:[-3,3], width:[0,1], disc:[0,1], mag:[0,4] };
+var MAGS = [[6.3, 32], [10, 20], [16, 12.7], [25, 8], [40, 5.1]];   // magnification, field in mm (BQ 900 IFU 8.x)
+var magNow = function(){ return MAGS[Math.round(S.mag)]; };
 var widthMM = function(){ return 14 * S.width * S.width; };
-var slitMM = function(){ return 1 + 13 * S.slit; };
+var slitMM = function(){ return 1 + 13 * Math.min(1, S.disc / 0.8); };
+var isBlue = function(){ return S.disc > 0.9; };                     // one handle: 1 to 14 mm, then B
+var isBack = function(){ return S.power && S.back > 0.04; };
 var isLit = function(){ return S.power && S.bright > 0.04 && widthMM() > 0.05; };
 var isSharp = function(){ return Math.abs(S.z) < 0.25; };
 var isCentered = function(){ return Math.abs(S.x - EYE_X) < 0.45 && Math.abs(S.chin - S.lift) < 0.35; };
@@ -153,67 +158,74 @@ var isChinRight = function(){ return Math.abs(S.chin) < 0.6; };
 
 /* ---------- The nine controls ---------- */
 var signed = function(v, a, b){ return Math.abs(v) < 0.05 ? 'level' : Math.abs(v).toFixed(1) + ' cm ' + (v > 0 ? a : b); };
+var dial = function(v){ return v <= 0.04 ? '0 (off)' : (v * 10).toFixed(1); };
 var C = [
   { id:'power', name:'Power switch', toggle:'power', on:'On', off:'Off',
-    what:'Turns on the lamp’s power supply. It is often on the table or the power box, not on the slit lamp itself.',
-    how:'Flip it and look for the small pilot light.',
-    trip:'Pilot light on but no beam? The power is fine. Check the brightness next.' },
-  { id:'bright', name:'Brightness', range:[['bright', 'Brightness', function(v){ return v <= 0.04 ? 'off' : Math.round(v * 100) + '%'; }]],
-    what:'Dims the beam. On many lamps it turns all the way down to nothing.',
-    how:'Start low for comfort. Turn it up for a thin slit or the cobalt filter.',
-    trip:'At zero the lamp looks broken. It is only turned down.' },
+    what:'The rocker switch on the power supply, which may be mounted under the table. It glows green when it is on.',
+    how:'Press it, then look up at the lamp head for a small green light.',
+    trip:'A pulsing green light on the head means standby: it has power, but the dial is at 0.' },
+  { id:'bright', name:'Slit light dial', range:[['bright', 'Slit light', dial]],
+    what:'Sets how bright the slit beam is, from 0 to 10. This is one of the two dials on the table.',
+    how:'Start low for comfort. Turn it up for a thin slit or for blue light.',
+    trip:'At 0 the beam is completely off and the lamp looks broken.' },
+  { id:'back', name:'Background light dial', range:[['back', 'Background light', dial]],
+    what:'The second dial. It adds a soft light around the slit so you can see where you are.',
+    how:'Use a little to get your bearings. Turn it down to look for cell and flare or fluorescein.',
+    trip:'Easy to mix up with the slit dial. If you can see the eye but no beam, you turned up the wrong one.' },
   { id:'chin', name:'Chin rest height', range:[['chin', 'Eye relative to the mark', function(v){ return signed(v, 'above', 'below'); }]],
-    what:'Moves the patient’s head up or down.',
-    how:'Turn the ridged collar on the post, just under the chin rest. Line up the outer corner of the eye with the black mark on the post. Keep the forehead against the band.',
+    what:'The ridged collar on the headrest post, just under the chin rest. It moves the patient’s head up or down.',
+    how:'Turn it until the eye is level with the black mark on the post. Keep the forehead against the band.',
     trip:'If this is wrong, the microscope runs out of travel before it reaches the eye.' },
   { id:'lock', name:'Base lock', toggle:'lock', on:'Locked', off:'Unlocked',
-    what:'Brakes the base so it can’t slide on the table.',
-    how:'Loosen it before the exam. Tighten it before you move or store the lamp.',
+    what:'A small upright screw on the right side of the base, beside the axle. It stops the base from sliding.',
+    how:'Loosen it before the exam. Tighten it before you move the lamp.',
     trip:'If the joystick won’t move the lamp, check this before you push harder.' },
   { id:'drive', name:'Joystick: move', range:[['z', 'Toward or away from the patient', function(v){ return Math.abs(v) < 0.05 ? 'in focus' : Math.abs(v * 10).toFixed(0) + ' mm ' + (v > 0 ? 'too far' : 'too close'); }], ['x', 'Left or right', function(v){ v -= EYE_X; return Math.abs(v) < 0.05 ? 'centered' : signed(v, 'right', 'left'); }]],
     what:'Slides the whole microscope and light together. Forward and back is how you focus.',
-    how:'Slide the base until the eye is nearly sharp, then tilt the stick for the last few millimeters.',
-    trip:'Blurry view? Move the lamp. Don’t reach for a focus knob.' },
+    how:'Tip the stick slightly toward you and push the base in until the slit looks sharp on the cornea with your naked eye. Then look through the eyepieces and tilt the stick for the last few millimeters.',
+    trip:'Blurry view? Move the lamp. There is no focus knob to reach for.' },
   { id:'lift', name:'Joystick: twist', range:[['lift', 'Microscope height', function(v){ return signed(v, 'up', 'down'); }]],
-    what:'Twisting the stick raises or lowers the microscope and the light.',
-    how:'Set the chin rest first, then twist to center the beam on the cornea.',
+    what:'Twisting the same stick raises or lowers the microscope and the light.',
+    how:'Set the chin rest first, then twist until the beam is at eye level.',
     trip:'Easy to miss, because nothing on the stick tells you it turns.' },
   { id:'width', name:'Beam width', range:[['width', 'Width', function(){ return widthMM() < 0.05 ? 'closed' : widthMM().toFixed(1) + ' mm'; }]],
-    what:'Opens the beam from a closed slit to a wide circle.',
+    what:'Opens the slit from closed to 14 mm. There is a knob on each side of the arm, low down, and they do the same thing.',
     how:'Go wide to survey the surface or use fluorescein. Go thin to see corneal depth.',
-    trip:'Fully closed gives no light at all, just like brightness at zero.' },
-  { id:'slit', name:'Beam height', range:[['slit', 'Height', function(){ return slitMM().toFixed(0) + ' mm'; }]],
-    what:'Makes the beam taller or shorter.',
-    how:'Use a tall beam for the cornea. For cell and flare, shrink it to a 1 mm by 1 mm spot.',
-    trip:'A tiny dot of light usually means the last person was checking for cells.' },
-  { id:'filter', name:'Cobalt blue filter', toggle:'filter', on:'Cobalt blue', off:'White light',
-    what:'Puts a blue filter in the beam so fluorescein glows green.',
-    how:'Look with white light first. Then add fluorescein, switch to blue, open the beam wide and turn up the brightness.',
-    trip:'If the view is dim and blue, the filter was left on.' }
+    trip:'Fully closed gives no light at all, just like the dial at 0.' },
+  { id:'disc', name:'Beam height and cobalt blue', range:[['disc', 'Window shows', function(){ return isBlue() ? 'B (blue)' : slitMM().toFixed(0) + ' mm'; }]],
+    what:'One handle does both. It sticks out toward you below the lamp head. Turn its tip to go from 1 to 14 mm, then keep turning to reach B for blue.',
+    how:'Use a tall beam for the cornea. For cell and flare, shrink it to 1 mm by 1 mm. For fluorescein, go all the way to B and open the beam wide.',
+    trip:'There is no separate blue switch for the slit. The ring on the side of the lamp head only turns the background light blue.' },
+  { id:'mag', name:'Magnification', range:[['mag', 'Setting', function(){ return magNow()[0] + '×'; }]],
+    what:'The knob on the side of the microscope. It has five steps: 6.3×, 10×, 16×, 25× and 40×.',
+    how:'Find the eye and focus at 6.3× or 10×. Then go up to look at something small.',
+    trip:'Starting too high makes the eye hard to find, because you see only a few millimeters at a time.' }
 ];
 var byId = {}; C.forEach(function(c, i){ c.n = i + 1; byId[c.id] = c; });
 
 /* ---------- Fix-it problems ---------- */
 var P = [
-  { title:'Nothing lights up', text:'You sit down and the lamp is completely dead. There is no pilot light on the power box.',
-    set:{ power:0 }, key:'power', done:function(){ return isLit(); }, hint:'Start with the box on the table.', why:'The power was off. The pilot light tells you that at a glance.' },
-  { title:'“It’s broken”', text:'The pilot light is on, but no light reaches the eye.',
-    set:{ bright:0 }, key:'bright', done:function(){ return isLit(); }, hint:'The lamp has power. What else could make the beam disappear?', why:'The brightness was turned all the way down. This is the one that gets lamps reported as broken.' },
-  { title:'Still no beam', text:'The pilot light is on and the brightness is up. The eye is still dark.',
-    set:{ width:0, bright:0.8 }, key:'width', done:function(){ return isLit(); }, hint:'Light can’t get through a slit that is shut.', why:'The slit was closed. Brightness and width can both take the beam to nothing.' },
+  { title:'Nothing lights up', text:'You sit down and the lamp is completely dead. No green light anywhere.',
+    set:{ power:0 }, key:'power', done:function(){ return isLit(); }, hint:'The switch is on the power supply. Look low, at the edge of the table.', why:'The power was off. The rocker switch glows green when it is on.' },
+  { title:'“It’s broken”', text:'No light reaches the eye, but a small green light is pulsing on the lamp head.',
+    set:{ bright:0 }, key:'bright', done:function(){ return isLit(); }, hint:'A pulsing light means standby. Look at the two dials on the table.', why:'The slit dial was at 0, which puts the lamp in standby. This is the one that gets lamps reported as broken.' },
+  { title:'You can see the eye, but no beam', text:'Someone turned a dial up and the eye is lit, but there is no slit.',
+    set:{ bright:0, back:0.8 }, key:'bright', done:function(){ return isLit(); }, hint:'There are two dials, and they control two different lights.', why:'Only the background light was on. The slit has its own dial.' },
+  { title:'Still no beam', text:'The green light on the head is steady and the slit dial is up. The eye is still dark.',
+    set:{ width:0, bright:0.8 }, key:'width', done:function(){ return isLit(); }, hint:'Light can’t get through a slit that is shut.', why:'The slit was closed. The dial and the slit width can both take the beam to nothing.' },
   { title:'The stick won’t move it', text:'The view is a blur, and pushing the joystick does nothing. Get the eye in focus.',
-    set:{ lock:1, z:2.6 }, key:'lock', done:function(){ return isSharp() && isCentered(); }, hint:'Something is holding the base. Look on its side.', why:'The base was locked. Once it was free, moving forward brought the eye into focus.' },
+    set:{ lock:1, z:2.6 }, key:'lock', done:function(){ return isSharp() && isCentered(); }, hint:'Something is holding the base. Look at its right side, beside the axle.', why:'The base was locked. Once it was free, moving forward brought the eye into focus.' },
   { title:'Can’t get down to the eye', text:'The microscope is at the bottom of its travel and you are still looking above the eye. Center the eye, with its outer corner at the mark.',
     set:{ chin:-4, lift:-3 }, key:'chin', done:function(){ return isCentered() && isChinRight(); }, hint:'Move the patient, not just the microscope.', why:'The chin rest was too low. Set it to the mark first, and the microscope has room to go both ways.' },
   { title:'Everything is dim and blue', text:'You want to look for cell and flare, but the beam is blue.',
-    set:{ filter:1 }, key:'filter', done:function(){ return !S.filter && isLit(); }, hint:'There is a small lever on the light tower.', why:'The cobalt filter was left on. Cells and flare need white light.' },
-  { title:'The last person left it like this', text:'Several things are wrong. Get a lit, centered, sharp view of the eye.',
-    set:{ power:0, width:0, lock:1, z:2.2, chin:-2, lift:1 }, key:null, done:function(){ return isLit() && isSharp() && isCentered() && isChinRight(); }, hint:'Work in order: power, brightness, width, chin rest, lock, then drive in to focus.', why:'That order works at any slit lamp: power, light, patient, then drive.' }
+    set:{ disc:1 }, key:'disc', done:function(){ return !isBlue() && isLit(); }, hint:'Check the handle below the lamp head.', why:'The beam height handle was turned all the way to B. Turn it back and the light is white again.' },
+  { title:'The last person left it like this', text:'Several things are wrong. Get a white, centered, sharp slit on the eye.',
+    set:{ power:0, width:0, lock:1, z:2.2, chin:-2, lift:1, disc:1 }, key:null, done:function(){ return isLit() && !isBlue() && isSharp() && isCentered() && isChinRight(); }, hint:'Work in order: power, dial, slit width, handle off B, chin rest, lock, then drive in to focus.', why:'That order works at any slit lamp: power, light, patient, then drive.' }
 ];
 var mode = 'explore', pi = 0, solved = false, touched = {};
 
 /* ---------- Changing things ---------- */
-var sel = 'power', dirty = true, nudge = '', nudgeT = 0;
+var sel = 'power', dirty = true, blink = true, nudge = '', nudgeT = 0;
 function change(id, key, v){
   if (id === 'drive' && S.lock){
     nudge = 'The joystick won’t move the lamp. The base is locked.'; clearTimeout(nudgeT);
@@ -233,13 +245,14 @@ function select(id){ if (sel !== id){ sel = id; buildCard(); } refresh(); }
 function diagnose(){
   if (nudge) return ['warn', nudge];
   if (!S.power) return ['', 'Dark. The power is off.'];
-  if (S.bright <= 0.04) return ['', 'Dark. The power is on, but the brightness is all the way down.'];
-  if (widthMM() < 0.05) return ['', 'Dark. The slit is closed.'];
-  if (!isChinRight()) return ['', 'The eye is too ' + (S.chin > 0 ? 'high' : 'low') + '. Move the chin rest until its outer corner meets the mark on the post.'];
+  if (S.bright <= 0.04) return ['', isBack() ? 'Only the background light is on. Turn up the slit dial.' : 'Dark. The green light on the head is pulsing, so it has power. The slit dial is at 0.'];
+  if (widthMM() < 0.05) return ['', 'No beam. The slit is closed.'];
+  if (!isChinRight()) return ['', 'The eye is too ' + (S.chin > 0 ? 'high' : 'low') + '. Move the chin rest until its outer corner meets the black mark on the post.'];
   if (Math.abs(S.chin - S.lift) >= 0.35) return ['', 'The microscope is too ' + (S.lift > S.chin ? 'high' : 'low') + '. Twist the joystick.'];
   if (Math.abs(S.x - EYE_X) >= 0.45) return ['', 'Off to one side. Drive the joystick ' + (S.x > EYE_X ? 'left' : 'right') + '.'];
   if (!isSharp()) return ['', 'Out of focus. Drive the joystick ' + (S.z > 0 ? 'toward' : 'away from') + ' the patient.'];
-  if (S.filter) return ['ok', widthMM() < 4 ? 'Sharp. Open the beam wider to see the whole stained area.' : 'Sharp, wide and blue. The green patch is an abrasion.'];
+  if (isBlue() && S.back > 0.25) return ['', 'The white background light is washing out the green. Turn that dial down.'];
+  if (isBlue()) return ['ok', widthMM() < 4 ? 'Sharp. Open the beam wider to see the whole stained area.' : 'Sharp, wide and blue. The green patch is an abrasion.'];
   return ['ok', widthMM() < 3 ? 'Sharp, with a thin slit. The curved band is the cornea, and the straight one is the iris.' : 'Sharp, with a wide beam. Good for a first look at the surface.'];
 }
 
@@ -336,12 +349,12 @@ function drawFace(){
 }
 function abrasion(){ ox.beginPath(); ox.moveTo(0.4, 0.8); ox.bezierCurveTo(1.6, 0, 3.6, 0.6, 3.9, 1.9); ox.bezierCurveTo(4.1, 3.1, 2.7, 3.7, 1.7, 3.3); ox.bezierCurveTo(0.5, 3.1, -0.4, 1.7, 0.4, 0.8); }
 function drawOcular(){
-  var W = ocu.width, s = W / 22, ex = (EYE_X - S.x) * 10, ey = -(S.chin - S.lift) * 10;   // eye centre in the field, mm
-  var w = widthMM(), h = slitMM(), blue = S.filter, off = S.z * 10 * 0.84;
+  var W = ocu.width, s = W / magNow()[1], ex = (EYE_X - S.x) * 10, ey = -(S.chin - S.lift) * 10;   // eye centre in the field, mm
+  var w = widthMM(), h = slitMM(), blue = isBlue(), off = S.z * 10 * 0.84;
   ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over';
   ox.fillStyle = '#000'; ox.fillRect(0, 0, W, W);
   ox.setTransform(s, 0, 0, s, W / 2, W / 2);
-  ox.save(); ox.translate(ex, ey); ox.globalAlpha = 0.13; drawFace(); ox.restore();
+  ox.save(); ox.translate(ex, ey); ox.globalAlpha = 0.13 + (isBack() ? 0.6 * S.back : 0); drawFace(); ox.restore();
   if (isLit()){
     // The beam comes in from the left at 40 degrees, so it lands further right on the deeper iris.
     var shift = function(y){ var q = (y - ey) / 6.5, on = Math.abs(ex) < 9 ? Math.max(0, 1 - q * q) : 0; return off + 2.2 * Math.sqrt(on) * Math.min(1, 6 / (w + 3)); };
@@ -377,7 +390,7 @@ function drawOcular(){
   ox.setTransform(1, 0, 0, 1, 0, 0);
   var g = ox.createRadialGradient(W / 2, W / 2, W * .4, W / 2, W / 2, W * .5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); ox.fillStyle = g; ox.fillRect(0, 0, W, W);
   var b = Math.max(0, Math.abs(S.z) - 0.08) * 1.5;                   // blur scales with the drawn size
-  ocu.style.filter = b > 0.05 ? 'blur(' + (b * ocu.clientWidth / 250 * 2.2).toFixed(2) + 'px)' : 'none';
+  ocu.style.filter = b > 0.05 ? 'blur(' + (b * ocu.clientWidth / 250 * 48 / magNow()[1]).toFixed(2) + 'px)' : 'none';
 }
 
 /* ---------- 3D ---------- */
@@ -421,20 +434,23 @@ function setup3D(){
   };
 
   // table, rails, power box
-  add(scene, slab(62, 2, 44, 3), M(0x222c37, 0.8), 0, -1, 1);
+  add(scene, slab(56, 2, 44, 3), M(0x222c37, 0.8), 0, -1, 1);
   add(scene, cyl(4, 4, 40), dark, 0, -22, 2);
-  [-1, 15].forEach(function(z){ add(scene, new T.BoxGeometry(46, .5, 1), steel, 3, .25, z); });
-  add(scene, slab(8.5, 5, 11, 1), enamel, -24, 2.5, 9);
-  var pw = control('power', scene, -24, 5.1, 11.6, new T.BoxGeometry(6, 3, 4), 3);
-  add(pw, new T.BoxGeometry(3.6, .5, 2.4), M(0x14181c), 0, 0, 0);
-  var rocker = add(pw, new T.BoxGeometry(3, .7, 1.8), own('power', M(0x5a2420, 0.4)), 0, .4, 0);
-  var pilotM = new T.MeshBasicMaterial({ color:0x20302a }); add(pw, new T.SphereGeometry(.42, 16, 12), pilotM, 2.9, .1, 0);
-  var br = control('bright', scene, -24, 5.9, 6.6, new T.CylinderGeometry(2.8, 2.8, 4), 3.4); var brK = knob('bright', br, 1.9, 1.6);
+  // power supply under the table edge, rocker switch facing out
+  add(scene, slab(5, 5, 13, .8), dark, -27, -5, 11);
+  var pw = control('power', scene, -29.7, -4.6, 13, new T.BoxGeometry(4, 5, 6), 0); pw.pinSide = -3.6; pw.rotation.z = Math.PI / 2;
+  add(pw, new T.BoxGeometry(2.6, .5, 3.8), M(0x0c0e10), 0, 0, 0);
+  var rockerM = M(0x1c4a30, .35), rocker = add(pw, new T.BoxGeometry(2, .7, 3.2), rockerM, 0, .4, 0); ctl.power.mats.push(rockerM);
+  // illumination control: two dials, background behind, slit in front
+  add(scene, slab(5.6, 1.8, 11.5, .8), dark, -22.4, .9, 9);
+  var bk = control('back', scene, -22.4, 2.7, 6.4, cyl(2.5, 2.5, 3.4), 3), bkK = knob('back', bk, 1.5, 1.8);
+  var br = control('bright', scene, -22.4, 2.7, 11.8, cyl(2.5, 2.5, 3.4), 3), brK = knob('bright', br, 1.5, 1.8);
 
   // headrest
-  [-10, 10].forEach(function(x){ add(scene, cyl(.75, .75, 45), steel, x, 22.5, -14); add(scene, slab(3.4, 1.2, 5, 1), dark, x, .6, -14); add(scene, cyl(.82, .82, .35), M(0x0c0e10, .5), x, 31, -14); });
+  var tube = function(p, pts, rad, mat, n){ var c = new T.CatmullRomCurve3(pts.map(function(a){ return new T.Vector3(a[0], a[1], a[2]); })); return add(p, new T.TubeGeometry(c, n || 40, rad, 12), mat); };
+  [-10, 10].forEach(function(x){ add(scene, cyl(.75, .75, 40), steel, x, 20, -14); add(scene, slab(3.4, 1.2, 5, 1), dark, x, .6, -14); add(scene, cyl(.82, .82, .35), M(0x0c0e10, .5), x, 31, -14); });
+  tube(scene, [[-10, 39, -14], [-9.9, 42, -14.4], [-7.6, 46.6, -16], [0, 48.4, -17], [7.6, 46.6, -16], [9.9, 42, -14.4], [10, 39, -14]], .75, steel, 60);
   var band = add(scene, new T.TorusGeometry(10, .8, 12, 40, Math.PI), white, 0, 40, -14); band.rotation.x = Math.PI / 2; band.scale.set(1, .32, 1.7);
-  add(scene, new T.BoxGeometry(20, .9, .9), steel, 0, 45, -14);
   var rest = group(scene), bar = add(rest, new T.BoxGeometry(20, 1, 1.2), steel, 0, 18.7, -14);
   add(rest, slab(8, 1.3, 5, 2), white, 0, 19.9, -15);
   // chin height: a ribbed collar around the post, under the sleeve that carries the chin rest
@@ -448,44 +464,73 @@ function setup3D(){
   add(pt, cyl(3.7, 4.4, 14), skin, 0, -14, -3); blob(0, -25, -5, 19, 9, 8, cloth);
 
   // the part the joystick drives
-  var base = group(scene); add(base, slab(24, 3.4, 17, 2), enamel, 0, 2.6, 6.5);
-  [-9, 9].forEach(function(x){ [-1, 15].forEach(function(z){ var w = add(base, cyl(1, 1, 1.4), dark, x, 1.3, z); w.rotation.z = Math.PI / 2; }); });
-  add(base, cyl(2.4, 3, 9), enamel, 0, 8.4, 0);
-  var lock = control('lock', base, -12.8, 2.8, 10, new T.SphereGeometry(2.5, 12, 8), 3); lock.rotation.z = Math.PI / 2; var lockK = group(lock); add(lockK, cyl(1.2, 1.2, 1.4), own('lock', dark)); add(lockK, new T.BoxGeometry(.8, 1, 4), own('lock', steel), 0, .7, 0);
-  var stick = group(base, 4.5, 4.3, 12);
-  add(stick, new T.SphereGeometry(1.7, 24, 12), dark, 0, 0, 0);
-  var lift = control('lift', stick, 0, 2.6, 0, cyl(2.3, 2.3, 2.4), 0); lift.pinSide = 3.2; var liftK = knob('lift', lift, 1.35, 1.5);
-  var drive = control('drive', stick, 0, 6.2, 0, cyl(2, 2, 5), 3.8); add(drive, cyl(.8, 1.05, 4.6), own('drive', dark), 0, -.4, 0); add(drive, new T.SphereGeometry(1.15, 24, 16), own('drive', dark), 0, 2, 0);
+  [-17, 17].forEach(function(x){ add(scene, slab(2.4, 4.4, 17, .8), white, x, 2.2, 7); });                   // rail covers
+  var axle = add(scene, cyl(.7, .7, 33), steel, 0, 2.4, 5); axle.rotation.z = Math.PI / 2;
+  var base = group(scene); add(base, slab(14, 3, 15, 2), enamel, 0, 2.3, 3); add(base, cyl(5, 5, 3), enamel, 0, 2.3, 10.5);
+  add(base, slab(12, 1, 10, 1), enamel, 0, 4.2, -.5);
+  var lock = control('lock', base, 10.8, 4.2, 5, cyl(1.9, 1.9, 4.4), 0), lockK = group(lock); lock.pinSide = 3.4;
+  add(base, slab(5, 1.6, 3, .8), enamel, 9, 2.4, 5); add(lockK, cyl(.35, .35, 2.4), steel, 0, -.4, 0); add(lockK, cyl(.95, .95, 1.6), own('lock', dark), 0, 1.2, 0); add(lockK, new T.BoxGeometry(.3, .1, 1.5), white, 0, 2.05, 0);
+  var stick = group(base, 0, 3.9, 12);
+  add(stick, cyl(1.7, 1.9, .5), dark, 0, 0, 0);
+  var lift = control('lift', stick, 0, 2.1, 0, cyl(2, 2, 3), 0); lift.pinSide = 3.2; var liftK = group(lift); add(liftK, cyl(1.35, .7, 3.4), own('lift', dark));
+  [0, 1, 2, 3, 4, 5].forEach(function(i){ var a = i / 6 * 6.2832; add(liftK, new T.BoxGeometry(.14, 2.4, .14), white, Math.cos(a) * 1.1, .3, Math.sin(a) * 1.1); });
+  var drive = control('drive', stick, 0, 5.6, 0, cyl(2.1, 2.1, 4), 3.6); add(drive, cyl(1.35, 1.35, 3), own('drive', dark), 0, -.2, 0); add(drive, cyl(1.05, 1.35, .5), own('drive', dark), 0, 1.5, 0);
 
   // everything that rises and falls
-  var L = group(base); add(L, cyl(1.5, 1.5, 22), steel, 0, 16, 0);
-  var scope = group(L, 0, 31, 0); add(scope, slab(5.4, 5.6, 9, 1.5), enamel, 0, 0, 2.5); var o = add(scope, cyl(2.1, 1.8, 3.4), dark, 0, 0, -3.4); o.rotation.x = -Math.PI / 2;
-  add(scope, slab(8, 4.4, 4, 1.4), enamel, 0, .5, 8);
-  [-3.1, 3.1].forEach(function(x){ var a = add(scope, cyl(1.35, 1.15, 5), dark, x, 1, 12); a.rotation.x = Math.PI / 2; a = add(scope, cyl(1.7, 1.5, 1.3), M(0x15191d, .8), x, 1, 14.8); a.rotation.x = Math.PI / 2; a = add(scope, cyl(1.05, 1.05, .1), M(0x5d86a8, .1, .3), x, 1, 15.5); a.rotation.x = Math.PI / 2; });
-  var arm = add(L, slab(3, 1.8, 11, 1.2), enamel, -2.6, 16.2, -3); arm.rotation.y = 0.71;
+  var L = group(base); [-3.6, 3.6].forEach(function(x){ add(L, cyl(1, 1, 8), steel, x, 6, 2); }); add(L, cyl(1.6, 1.6, 8), steel, 0, 6, -4);
+  add(L, slab(11, 3.6, 12, 2.6), enamel, 0, 10, -1.5); add(L, cyl(2.5, 2.7, 4), enamel, 0, 13, -10); add(L, cyl(2.6, 2.6, .5), dark, 0, 15.2, -10);
+  add(L, slab(4.4, 3, 8, 1.6), enamel, 0, 10.4, -8.5);
+  tube(L, [[0, 12.4, -8], [0, 12.2, -2], [0, 13, 3.6], [0, 16.5, 5.6], [0, 23, 5.4], [0, 27.6, 3.6]], 1.4, enamel, 50);        // bearer arm
+  // microscope: magnification drum, knurled ring, angled eyepiece head
+  var scope = group(L, 0, 31, 0), turn = function(m){ m.rotation.x = Math.PI / 2; return m; };
+  turn(add(scope, cyl(3.2, 3.2, 6.4), enamel, 0, 0, .4)); turn(add(scope, cyl(2.3, 2.3, 1), dark, 0, 0, -3.1)); turn(add(scope, cyl(3.45, 3.45, .9), dark, 0, 0, 4));
+  add(scope, slab(8.6, 5, 4.2, 1.8), enamel, 0, .2, 6.4);
+  [-1, 1].forEach(function(q){ var e = group(scope, q * 3, .5, 8.2); e.rotation.y = q * .09; turn(add(e, cyl(1.75, 1.5, 3), dark, 0, 0, 1.4)); [.9, 1.9].forEach(function(z){ turn(add(e, cyl(1.9, 1.9, .5), M(0x4a525b, .5, .3), 0, 0, z)); }); turn(add(e, cyl(1.45, 1.6, 1.7), M(0x15191d, .8), 0, 0, 3.6)); turn(add(e, cyl(.95, .95, .1), M(0x5d86a8, .1, .3), 0, 0, 4.45)); });
+  var mg = control('mag', scope, 0, 0, .4, new T.BoxGeometry(11, 3.8, 3.8), 4.6), mk = []; 
+  [-1, 1].forEach(function(q){ var g = group(mg, q * 4, 0, 0); g.rotation.z = -q * Math.PI / 2; mk.push(knob('mag', g, 1.4, 1.7)); });
+  // illumination tower, 40 degrees to the examiner's left
+  var arm = add(L, slab(2.8, 2, 7, 1.2), enamel, -2.6, 13.6, -8); arm.rotation.y = -.9;
   var tw = group(L, -5.1, 0, -5.9); tw.rotation.y = -40 * Math.PI / 180;
-  add(tw, cyl(1.5, 1.7, 11.5), enamel, 0, 22.5, 0);
-  add(tw, slab(2.2, 6.6, .7, .3), dark, 0, 31, 1.1); var mir = add(tw, new T.BoxGeometry(1.8, 2.6, .15), M(0xcfe4f4, .05, .9), 0, 31, .2); mir.rotation.x = -Math.PI / 4;
-  add(tw, cyl(1.8, 1.5, 9), enamel, 0, 38.7, 0); add(tw, cyl(2.8, 2.2, 5.4), dark, 0, 47.4, 0); [46, 47.2, 48.4].forEach(function(y){ add(tw, cyl(2.95, 2.95, .35), M(0x474f58, .5, .3), 0, y, 0); });
-  var wd = control('width', tw, 0, 21, 0, new T.BoxGeometry(8, 4.4, 4.4), 3), wk = []; add(wd, cyl(.5, .5, 5), steel).rotation.z = Math.PI / 2;
-  [-1, 1].forEach(function(s){ var g = group(wd, s * 2.7, 0, 0); g.rotation.z = -s * Math.PI / 2; wk.push(knob('width', g, 1.6, 1.4)); });
-  var sl = control('slit', tw, 0, 43.2, 0, cyl(3.4, 3.4, 2.8), 0); sl.pinSide = -4.6; var slK = knob('slit', sl, 2.45, 1.7);
-  var fl = control('filter', tw, 0, 37.6, 0, new T.BoxGeometry(6.5, 2.8, 7), 0); fl.pinSide = -5; var flK = group(fl); add(flK, new T.BoxGeometry(.5, .5, 4), own('filter', steel), 0, 0, 2.6); add(flK, new T.SphereGeometry(.75, 20, 14), own('filter', M(0x2b55e6, .35)), 0, 0, 4.6);
+  add(tw, slab(3, 7, 2.6, .8), enamel, 0, 20.4, 0); add(tw, cyl(1.3, 1.5, 5), enamel, 0, 15.6, 0);
+  var k29 = add(tw, cyl(.9, .9, 1), dark, 0, 21.2, 1.8); k29.rotation.x = Math.PI / 2;                          // centring screw, shown only
+  var knuckle = add(tw, cyl(1.5, 1.5, 5.4), enamel, 0, 25.2, 0); knuckle.rotation.z = Math.PI / 2;
+  [-1.75, 1.75].forEach(function(x){ add(tw, cyl(.42, .42, 13), steel, x, 32, 0); }); add(tw, slab(5, 1.4, 1.8, .6), enamel, 0, 36.2, 0);
+  add(tw, cyl(1.1, 1.1, 3), dark, 0, 27.4, 0); var mir = add(tw, new T.BoxGeometry(1.9, 3.6, .15), M(0xcfe4f4, .05, .9), 0, 31, .3); mir.rotation.x = -Math.PI / 4;
+  add(tw, cyl(1.7, 1.5, 4.4), enamel, 0, 38.8, 0); add(tw, cyl(2.3, 2.3, .5), enamel, 0, 38.6, 0); add(tw, slab(3.6, 4, 3.4, .8), enamel, 0, 42.6, 0);
+  var lever = add(tw, cyl(.18, .18, 2), steel, -1.6, 44, 1.8); lever.rotation.set(1.2, 0, .6);                    // gray and red-free filter lever, shown only
+  add(tw, cyl(3.4, 2.6, 1.2), dark, 0, 45.2, 0); add(tw, slab(6.8, 9, 6, 2.6), dark, 0, 50.2, 0);
+  for (var ri = -2; ri <= 2; ri++) add(tw, new T.BoxGeometry(.22, 7.6, .3), M(0x4a525b, .6), ri * .95, 50.2, 3);
+  for (ri = -1; ri <= 1; ri += 2) [-1.4, 0, 1.4].forEach(function(z){ add(tw, new T.BoxGeometry(.3, 7.6, .22), M(0x4a525b, .6), ri * 3.4, 50.2, z); });
+  var wheel = add(tw, cyl(1.7, 1.7, 1.2), M(0x2b55e6, .4), -4, 50.4, 0); wheel.rotation.z = Math.PI / 2;           // blue ring for the background light, shown only
+  var ledB = new T.MeshBasicMaterial(), ledS = new T.MeshBasicMaterial(); [[-1.42, ledB], [1.42, ledS]].forEach(function(a){ add(tw, new T.SphereGeometry(.3, 14, 10), a[1], a[0], 52, 3.05); });
+  var wd = control('width', tw, 0, 17.4, 0, new T.BoxGeometry(9.5, 4, 4), 0); wd.pinSide = 6; var wk = [], wa = add(wd, cyl(1, 1, 5.4), enamel); wa.rotation.z = Math.PI / 2;
+  [-1, 1].forEach(function(q){ var g = group(wd, q * 3.4, 0, 0); g.rotation.z = -q * Math.PI / 2; wk.push(knob('width', g, 1.45, 1.3)); });
+  // one handle: beam height, then blue. The window above it shows the setting
+  var dc = control('disc', tw, 0, 42, 4, new T.BoxGeometry(4, 3.6, 7.4), 0); dc.pinSide = 4.4; dc.rotation.x = Math.PI / 2; ctl.disc.children[0].rotation.x = -Math.PI / 2;
+  add(dc, cyl(.7, .7, 4.6), enamel, 0, 0, 0); var dk = group(dc, 0, 2.6, 0); var dcK = knob('disc', dk, 1.05, 1.7);
+  var wc = document.createElement('canvas'); wc.width = 256; wc.height = 96; var wx = wc.getContext('2d'), wt = new T.CanvasTexture(wc), wLast = '';
+  var win = new T.Mesh(new T.PlaneGeometry(3.6, 1.35), new T.MeshBasicMaterial({ map:wt })); win.position.set(0, 45.2, 3.75); tw.add(win);
+  var drawWindow = function(){ var t = isBlue() ? 'B' : slitMM().toFixed(0); if (t === wLast) return; wLast = t; wx.fillStyle = '#111'; wx.fillRect(0, 0, 256, 96); wx.fillStyle = '#fff'; wx.font = '600 78px sans-serif'; wx.textAlign = 'center'; wx.textBaseline = 'middle'; wx.fillText(t, 128, 52); wt.needsUpdate = true; };
+  // cable from the headrest to the lamp head follows the lamp
+  var cable = new T.Mesh(new T.BufferGeometry(), dark), cEnd = new T.Vector3(); scene.add(cable);
   // light
   var beamM = new T.MeshBasicMaterial({ color:0xfff0c4, transparent:true, opacity:.4, blending:T.AdditiveBlending, depthWrite:false }), bg = new T.BoxGeometry(1, 1, 9.4); bg.translate(0, 0, -4.7);
+  var fillLight = new T.PointLight(0xfff4e2, 0, 26, 2); fillLight.position.set(0, 31, -3); L.add(fillLight);
   var beam = new T.Mesh(bg, beamM); beam.position.set(0, 31, 0); tw.add(beam);
   var glow = new T.PointLight(0xfff0c4, 0, 12, 2); glow.position.set(0, 31, -5.4); tw.add(glow);
 
   // camera orbit
-  var az = -.98, el = .34, dist = 106, tgt = new T.Vector3(-4, 20, -1);
-  home = function(){ az = -.98; el = .34; dirty = true; };
+  var az = -.8, el = .3, dist = 138, tgt = new T.Vector3(-5, 21.5, -1);
+  home = function(){ az = -.8; el = .3; dirty = true; };
   var W = 1, H = 1;
-  var place = function(){ var d = dist * Math.max(1, 1 / cam.aspect); cam.position.set(tgt.x + d * Math.sin(az) * Math.cos(el), tgt.y + d * Math.sin(el), tgt.z + d * Math.cos(az) * Math.cos(el)); cam.lookAt(tgt); };
+  var place = function(){ var d = dist * Math.max(1, 0.89 / cam.aspect); cam.position.set(tgt.x + d * Math.sin(az) * Math.cos(el), tgt.y + d * Math.sin(el), tgt.z + d * Math.cos(az) * Math.cos(el)); cam.lookAt(tgt); };
   new ResizeObserver(function(){ W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); dirty = true; }).observe(stage);
 
   // picking and dragging
   var ray = new T.Raycaster(), v2 = new T.Vector2(), hover = null, held = null, px = 0, py = 0, moved = 0;
-  var pick = function(e){ var r = canvas.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(v2, cam); var h = ray.intersectObjects(hits)[0]; return h ? h.object.userData.id : null; };
+  var pick = function(e){ var r = canvas.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(v2, cam); var h = ray.intersectObjects(hits)[0]; if (h) return h.object.userData.id;
+    if (mode !== 'explore') return null;                           // a tap on a number works its control
+    var best = null, bd = 17; C.forEach(function(c){ var q = Math.hypot(e.clientX - r.left - c.px, e.clientY - r.top - c.py); if (q < bd){ bd = q; best = c.id; } }); return best; };
   var setHover = function(id){ if (id === hover) return; hover = id; canvas.classList.toggle('hot', !!id); $('tip').textContent = id ? (mode === 'fix' && !solved ? 'Drag or tap to use this' : byId[id].name + (byId[id].toggle ? ': tap' : id === 'drive' ? ': drag in any direction' : ': drag sideways')) : 'Drag the background to look around'; dirty = true; };
   canvas.addEventListener('touchstart', function(e){ if (pick(e.touches[0])) e.preventDefault(); }, { passive:false });   // a finger on a knob turns it, elsewhere it can still scroll
   canvas.addEventListener('pointerdown', function(e){ held = pick(e) || 'orbit'; px = e.clientX; py = e.clientY; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); if (held !== 'orbit') select(held); });
@@ -505,26 +550,32 @@ function setup3D(){
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('pointerleave', function(){ if (!held) setHover(null); });
 
-  C.forEach(function(c){ var b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.textContent = c.n; b.tabIndex = -1; b.setAttribute('aria-label', c.name); b.onclick = function(){ select(c.id); }; $('pins').appendChild(b); c.pin = b; });
+  C.forEach(function(c){ var b = document.createElement('span'); b.className = 'pin'; b.textContent = c.n; $('pins').appendChild(b); c.pin = b; });
 
   var p3 = new T.Vector3(), right = new T.Vector3(), amber = new T.Color(0xf4b63c);
   render3D = function(){
     base.position.set(S.x, 0, S.z); L.position.y = S.lift; rest.position.y = S.chin;
-    rocker.rotation.x = S.power ? .2 : -.2; pilotM.color.set(S.power ? 0x5dff8a : 0x20302a);
-    brK.rotation.y = 2.4 - S.bright * 4.8; chinK.rotation.y = S.chin * 1.6; lockK.rotation.y = S.lock ? Math.PI / 2 : 0; liftK.rotation.y = -S.lift * 2;
+    var glowOn = function(m, on, pulse){ m.color.set(!S.power ? 0x26302b : on || pulse ? 0x5dff8a : 0x1f4a30); };
+    rocker.rotation.x = S.power ? .14 : -.14; rockerM.color.set(S.power ? 0x46e07a : 0x1c4a30);
+    glowOn(ledS, S.bright > .04, blink); glowOn(ledB, S.back > .04, blink);
+    axle.position.z = S.z + 5; brK.rotation.y = 2.4 - S.bright * 4.8; bkK.rotation.y = 2.4 - S.back * 4.8; chinK.rotation.y = S.chin * 1.6; lockK.rotation.y = S.lock ? Math.PI / 2 : 0; liftK.rotation.y = -S.lift * 2;
     stick.rotation.set(clamp(S.z * .07, -.3, .3), 0, clamp(-(S.x - EYE_X) * .05, -.3, .3));
-    wk[0].rotation.y = S.width * 4; wk[1].rotation.y = -S.width * 4; slK.rotation.y = S.slit * 4; flK.rotation.y = S.filter ? .75 : -.55;
-    var lit = isLit(), col = S.filter ? 0x3b63ff : 0xfff0c4; beam.visible = !!lit; beam.scale.set(Math.max(.12, widthMM() / 10), slitMM() / 10, 1);
+    wk[0].rotation.y = S.width * 4; wk[1].rotation.y = -S.width * 4; dcK.rotation.y = -S.disc * 5; mk[0].rotation.y = Math.round(S.mag) * .8; mk[1].rotation.y = -Math.round(S.mag) * .8; drawWindow();
+    tw.updateWorldMatrix(true, false); cEnd.set(0, 54.8, -1); tw.localToWorld(cEnd); cable.geometry.dispose();
+    cable.geometry = new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 48.6, -17), new T.Vector3(-1, 55, -17), new T.Vector3((cEnd.x - 1) / 2, 60 + S.lift / 2, (cEnd.z - 17) / 2), new T.Vector3(cEnd.x, cEnd.y + 3, cEnd.z - 1.5), cEnd.clone()]), 28, .4, 8);
+    var lit = isLit(), col = isBlue() ? 0x3b63ff : 0xfff0c4; beam.visible = !!lit; beam.scale.set(Math.max(.12, widthMM() / 10), slitMM() / 10, 1);
+    fillLight.intensity = isBack() ? S.back * 1.1 : 0;
     beamM.color.set(col); beamM.opacity = .2 + .6 * S.bright; glow.color.set(col); glow.intensity = lit ? (.4 + 1.6 * S.bright) * Math.min(1, .3 + widthMM() / 6) : 0;
     for (var id in ctl){ var e = id === sel && mode === 'explore' ? .5 : id === hover ? .3 : 0; ctl[id].mats.forEach(function(m){ m.emissive.copy(amber); m.emissiveIntensity = e; }); }
     place(); renderer.render(scene, cam);
     if (mode !== 'explore') return;
     right.setFromMatrixColumn(cam.matrixWorld, 0);
-    C.forEach(function(c){ var g = ctl[c.id]; g.getWorldPosition(p3); p3.y += g.pinUp; if (g.pinSide) p3.addScaledVector(right, g.pinSide); p3.project(cam); c.pin.style.transform = 'translate(' + ((p3.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - p3.y) / 2 * H).toFixed(1) + 'px)'; });
+    C.forEach(function(c){ var g = ctl[c.id]; g.getWorldPosition(p3); p3.y += g.pinUp; if (g.pinSide) p3.addScaledVector(right, g.pinSide); p3.project(cam); c.px = (p3.x + 1) / 2 * W; c.py = (1 - p3.y) / 2 * H; c.pin.style.transform = 'translate(' + c.px.toFixed(1) + 'px,' + c.py.toFixed(1) + 'px)'; });
   };
 }
 try { setup3D(); } catch (e) { $('fail').style.display = 'flex'; canvas.style.display = 'none'; }
 
+setInterval(function(){ if (S.power && (S.bright <= .04 || S.back <= .04)){ blink = !blink; dirty = true; } }, 700);   // standby lights pulse
 (function frame(){ requestAnimationFrame(frame); if (!dirty) return; dirty = false; render3D(); drawOcular(); })();
 new ResizeObserver(function(){ dirty = true; }).observe(ocu);
 setMode('explore');
