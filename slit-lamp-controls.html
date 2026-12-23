@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to drive the slit lamp · Eye Emergencies Hub</title>
+<meta name="claude:search" content="Interactive 3D slit lamp trainer. Turn the knobs, switches and joystick on a model slit lamp and watch the eyepiece view change. Explore mode explains nine controls; fix-it mode sets up a lamp that is not working and asks you to find the cause. Dark exam room look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same darkened exam room as slit-lamp.html */
+:root{
+  --room:#0a0e13;--panel:#121a23;--line:#263443;--ink:#e8eef4;--muted:#9aa9ba;--lamp:#f4cf7a;--ok:#8fd6a8;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--room);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+a.back{display:inline-block;margin:0 0 6px;font-family:var(--font-mono);font-size:.82rem;color:var(--muted);text-decoration:none;padding:4px 0}
+a.back:hover{color:var(--ink)}
+h1{font-size:1.45rem;font-weight:600;margin:0 0 2px;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:64ch}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#0d141c;font-size:.92rem}
+.btn:hover{border-color:#3b4d60}
+.btn[aria-pressed=true],.btn.go{background:var(--lamp);border-color:var(--lamp);color:#1b1404;font-weight:500}
+.push{margin-left:auto}
+
+.layout{position:relative;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.stage{position:relative;height:min(62vh,480px);background:#0b1119;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.stage canvas.hot{cursor:pointer}
+.stage canvas.drag{cursor:grabbing}
+.pin{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:1px solid #0008;background:#e8eef4;color:#0a0e13;font:500 13px/1 var(--font-mono);will-change:transform}
+.pin.on{background:var(--lamp)}
+.tip{position:absolute;left:12px;bottom:10px;font-size:.84rem;color:var(--muted);pointer-events:none;max-width:70%;padding:3px 8px;border-radius:6px;background:#0a0e13cc}
+.fail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+
+.eye{position:absolute;top:8px;right:8px;width:34%;max-width:170px;z-index:3;pointer-events:none}
+.port{aspect-ratio:1;border-radius:50%;overflow:hidden;background:#000;border:3px solid #2b3947}
+.port canvas{display:block;width:100%;height:100%}
+.eye p{margin:4px 0 0;text-align:center;font-size:.82rem;color:var(--muted)}
+
+.side{display:grid;gap:12px;align-content:start}
+.status{margin:0;padding:10px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);min-height:4.2em}
+.status.ok{border-color:var(--ok)}
+.status.warn{border-color:var(--lamp)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{margin:0 0 6px;font-size:1.12rem;font-weight:600}
+.card p{margin:0 0 8px}
+.card .trip{color:var(--lamp)}
+.card label{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin-top:8px;font-size:.92rem;color:var(--muted)}
+.card output{font-family:var(--font-mono);color:var(--lamp)}
+.card input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--lamp)}
+.fix{background:var(--panel);border:1px solid var(--lamp);border-radius:10px;padding:14px}
+.fix h2{margin:0 0 4px;font-size:1.12rem;font-weight:600}
+.fix p{margin:0 0 10px;max-width:70ch}
+.fix .hint{color:var(--muted)}
+details>summary{cursor:pointer;padding:10px 0;color:var(--muted)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.list button{min-height:44px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0d141c;font-size:.92rem;display:flex;gap:8px;align-items:center}
+.list b{font:500 .85rem var(--font-mono);color:var(--muted)}
+.list button[aria-pressed=true]{border-color:var(--lamp)}
+.list button[aria-pressed=true] b{color:var(--lamp)}
+footer{color:var(--muted);font-size:.85rem;max-width:75ch}
+footer p{margin:0 0 4px}
+@media (min-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"stage eye" "stage side" "list side";grid-template-rows:auto 1fr auto;align-items:start}
+  .stage{grid-area:stage;height:min(70vh,640px)}
+  .eye{grid-area:eye;position:static;width:250px;max-width:none;justify-self:center}
+  .side{grid-area:side}
+  details{grid-area:list}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="./index.html#/exam/slit">← 8-point exam</a>
+    <h1>How to drive the slit lamp</h1>
+    <p>Drag a knob, tap a switch, push the joystick. The eyepiece shows what you would see.</p>
+  </header>
+
+  <div class="bar">
+    <button type="button" class="btn" id="m-explore" aria-pressed="true">Explore</button>
+    <button type="button" class="btn" id="m-fix" aria-pressed="false">Why isn’t it working?</button>
+    <button type="button" class="btn push" id="reset">Reset</button>
+  </div>
+
+  <section class="fix" id="fix" hidden aria-live="polite">
+    <h2 id="fix-h"></h2>
+    <p id="fix-p"></p>
+    <p class="hint" id="fix-hint" hidden></p>
+    <div class="bar">
+      <button type="button" class="btn" id="hint">Give me a hint</button>
+      <button type="button" class="btn go" id="next" hidden>Next problem</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <canvas id="view" aria-label="3D slit lamp. Every control is also in the control list on this page."></canvas>
+      <div id="pins"></div>
+      <div class="tip" id="tip">Drag the background to look around</div>
+      <div class="fail" id="fail">This view needs WebGL, which this browser did not provide. Try a current version of Safari, Chrome or Edge.</div>
+    </div>
+    <div class="eye">
+      <div class="port"><canvas id="ocular" width="480" height="480" role="img" aria-label="View through the eyepieces"></canvas></div>
+      <p>Through the eyepieces</p>
+    </div>
+    <div class="side">
+      <p class="status" id="status" aria-live="polite"></p>
+      <section class="card" id="card" aria-label="Selected control"></section>
+    </div>
+    <details id="listwrap" open>
+      <summary>All nine controls</summary>
+      <div class="list" id="list"></div>
+    </details>
+  </div>
+
+  <footer>
+    <p>Generic teaching model. Knob positions vary by manufacturer, so find each of these on your own lamp. The eye has fluorescein in it, which is why the cobalt filter shows an abrasion.</p>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var clamp = function(v, a, b){ return Math.max(a, Math.min(b, v)); };
+
+/* ---------- State. Positions in cm. ----------
+   x: scope left/right (patient's right eye is at -3.2)   z: focus error, 0 is sharp, + is too far back
+   lift: scope height   chin: chin rest height. Both 0 when the eye sits at the canthus mark. */
+var EYE_X = -3.2;
+var WALKUP = { power:0, bright:0.6, chin:-1.2, lock:0, x:-2.4, z:2.2, lift:0.6, width:0.45, slit:0.7, filter:0 };
+var READY  = { power:1, bright:0.7, chin:0, lock:0, x:EYE_X, z:0, lift:0, width:0.3, slit:0.7, filter:0 };
+var S = Object.assign({}, WALKUP);
+var RANGE = { bright:[0,1], chin:[-4,4], x:[-6.5,4.5], z:[-1.5,4], lift:[-3,3], width:[0,1], slit:[0,1] };
+var widthMM = function(){ return 14 * S.width * S.width; };
+var slitMM = function(){ return 1 + 13 * S.slit; };
+var isLit = function(){ return S.power && S.bright > 0.04 && widthMM() > 0.05; };
+var isSharp = function(){ return Math.abs(S.z) < 0.25; };
+var isCentered = function(){ return Math.abs(S.x - EYE_X) < 0.45 && Math.abs(S.chin - S.lift) < 0.35; };
+var isChinRight = function(){ return Math.abs(S.chin) < 0.6; };
+
+/* ---------- The nine controls ---------- */
+var signed = function(v, a, b){ return Math.abs(v) < 0.05 ? 'level' : Math.abs(v).toFixed(1) + ' cm ' + (v > 0 ? a : b); };
+var C = [
+  { id:'power', name:'Power switch', toggle:'power', on:'On', off:'Off',
+    what:'Turns on the lamp’s power supply. It is often on the table or the power box, not on the slit lamp itself.',
+    how:'Flip it and look for the small pilot light.',
+    trip:'Pilot light on but no beam? The power is fine. Check the brightness next.' },
+  { id:'bright', name:'Brightness', range:[['bright', 'Brightness', function(v){ return v <= 0.04 ? 'off' : Math.round(v * 100) + '%'; }]],
+    what:'Dims the beam. On many lamps it turns all the way down to nothing.',
+    how:'Start low for comfort. Turn it up for a thin slit or the cobalt filter.',
+    trip:'At zero the lamp looks broken. It is only turned down.' },
+  { id:'chin', name:'Chin rest height', range:[['chin', 'Eye relative to the mark', function(v){ return signed(v, 'above', 'below'); }]],
+    what:'Moves the patient’s head up or down.',
+    how:'Line up the outer corner of the eye with the mark on the headrest post. Keep the forehead against the band.',
+    trip:'If this is wrong, the microscope runs out of travel before it reaches the eye.' },
+  { id:'lock', name:'Base lock', toggle:'lock', on:'Locked', off:'Unlocked',
+    what:'Brakes the base so it can’t slide on the table.',
+    how:'Loosen it before the exam. Tighten it before you move or store the lamp.',
+    trip:'If the joystick won’t move the lamp, check this before you push harder.' },
+  { id:'drive', name:'Joystick: move', range:[['z', 'Toward or away from the patient', function(v){ return Math.abs(v) < 0.05 ? 'in focus' : Math.abs(v * 10).toFixed(0) + ' mm ' + (v > 0 ? 'too far' : 'too close'); }], ['x', 'Left or right', function(v){ v -= EYE_X; return Math.abs(v) < 0.05 ? 'centered' : signed(v, 'right', 'left'); }]],
+    what:'Slides the whole microscope and light together. Forward and back is how you focus.',
+    how:'Slide the base until the eye is nearly sharp, then tilt the stick for the last few millimeters.',
+    trip:'Blurry view? Move the lamp. Don’t reach for a focus knob.' },
+  { id:'lift', name:'Joystick: twist', range:[['lift', 'Microscope height', function(v){ return signed(v, 'up', 'down'); }]],
+    what:'Twisting the stick raises or lowers the microscope and the light.',
+    how:'Set the chin rest first, then twist to center the beam on the cornea.',
+    trip:'Easy to miss, because nothing on the stick tells you it turns.' },
+  { id:'width', name:'Beam width', range:[['width', 'Width', function(){ return widthMM() < 0.05 ? 'closed' : widthMM().toFixed(1) + ' mm'; }]],
+    what:'Opens the beam from a closed slit to a wide circle.',
+    how:'Go wide to survey the surface or use fluorescein. Go thin to see corneal depth.',
+    trip:'Fully closed gives no light at all, just like brightness at zero.' },
+  { id:'slit', name:'Beam height', range:[['slit', 'Height', function(){ return slitMM().toFixed(0) + ' mm'; }]],
+    what:'Makes the beam taller or shorter.',
+    how:'Use a tall beam for the cornea. For cell and flare, shrink it to a 1 mm by 1 mm spot.',
+    trip:'A tiny dot of light usually means the last person was checking for cells.' },
+  { id:'filter', name:'Cobalt blue filter', toggle:'filter', on:'Cobalt blue', off:'White light',
+    what:'Puts a blue filter in the beam so fluorescein glows green.',
+    how:'Look with white light first. Then add fluorescein, switch to blue, open the beam wide and turn up the brightness.',
+    trip:'If the view is dim and blue, the filter was left on.' }
+];
+var byId = {}; C.forEach(function(c, i){ c.n = i + 1; byId[c.id] = c; });
+
+/* ---------- Fix-it problems ---------- */
+var P = [
+  { title:'Nothing lights up', text:'You sit down and the lamp is completely dead. There is no pilot light on the power box.',
+    set:{ power:0 }, key:'power', done:function(){ return isLit(); }, hint:'Start with the box on the table.', why:'The power was off. The pilot light tells you that at a glance.' },
+  { title:'“It’s broken”', text:'The pilot light is on, but no light reaches the eye.',
+    set:{ bright:0 }, key:'bright', done:function(){ return isLit(); }, hint:'The lamp has power. What else could make the beam disappear?', why:'The brightness was turned all the way down. This is the one that gets lamps reported as broken.' },
+  { title:'Still no beam', text:'The pilot light is on and the brightness is up. The eye is still dark.',
+    set:{ width:0, bright:0.8 }, key:'width', done:function(){ return isLit(); }, hint:'Light can’t get through a slit that is shut.', why:'The slit was closed. Brightness and width can both take the beam to nothing.' },
+  { title:'The stick won’t move it', text:'The view is a blur, and pushing the joystick does nothing. Get the eye in focus.',
+    set:{ lock:1, z:2.6 }, key:'lock', done:function(){ return isSharp() && isCentered(); }, hint:'Something is holding the base. Look on its side.', why:'The base was locked. Once it was free, moving forward brought the eye into focus.' },
+  { title:'Can’t get down to the eye', text:'The microscope is at the bottom of its travel and you are still looking above the eye. Center the eye, with its outer corner at the mark.',
+    set:{ chin:-4, lift:-3 }, key:'chin', done:function(){ return isCentered() && isChinRight(); }, hint:'Move the patient, not just the microscope.', why:'The chin rest was too low. Set it to the mark first, and the microscope has room to go both ways.' },
+  { title:'Everything is dim and blue', text:'You want to look for cell and flare, but the beam is blue.',
+    set:{ filter:1 }, key:'filter', done:function(){ return !S.filter && isLit(); }, hint:'There is a small lever on the light tower.', why:'The cobalt filter was left on. Cells and flare need white light.' },
+  { title:'The last person left it like this', text:'Several things are wrong. Get a lit, centered, sharp view of the eye.',
+    set:{ power:0, width:0, lock:1, z:2.2, chin:-2, lift:1 }, key:null, done:function(){ return isLit() && isSharp() && isCentered() && isChinRight(); }, hint:'Work in order: power, brightness, width, chin rest, lock, then drive in to focus.', why:'That order works at any slit lamp: power, light, patient, then drive.' }
+];
+var mode = 'explore', pi = 0, solved = false, touched = {};
+
+/* ---------- Changing things ---------- */
+var sel = 'power', dirty = true, nudge = '', nudgeT = 0;
+function change(id, key, v){
+  if (id === 'drive' && S.lock){
+    nudge = 'The joystick won’t move the lamp. The base is locked.'; clearTimeout(nudgeT);
+    nudgeT = setTimeout(function(){ nudge = ''; refresh(); }, 2600);
+    refresh(); return;
+  }
+  S[key] = RANGE[key] ? clamp(v, RANGE[key][0], RANGE[key][1]) : v;
+  if (id === 'lock') nudge = '';
+  touched[id] = 1;
+  refresh(); 
+}
+function settle(){                       // problems are judged when the hand comes off the control
+  if (mode === 'fix' && !solved && P[pi].done()){ solved = true; showFix(); refresh(); $('fix').scrollIntoView({ block:'nearest' }); }
+}
+function select(id){ if (sel !== id){ sel = id; buildCard(); } refresh(); }
+
+function diagnose(){
+  if (nudge) return ['warn', nudge];
+  if (!S.power) return ['', 'Dark. The power is off.'];
+  if (S.bright <= 0.04) return ['', 'Dark. The power is on, but the brightness is all the way down.'];
+  if (widthMM() < 0.05) return ['', 'Dark. The slit is closed.'];
+  if (!isChinRight()) return ['', 'The eye is too ' + (S.chin > 0 ? 'high' : 'low') + '. Move the chin rest until its outer corner meets the mark on the post.'];
+  if (Math.abs(S.chin - S.lift) >= 0.35) return ['', 'The microscope is too ' + (S.lift > S.chin ? 'high' : 'low') + '. Twist the joystick.'];
+  if (Math.abs(S.x - EYE_X) >= 0.45) return ['', 'Off to one side. Drive the joystick ' + (S.x > EYE_X ? 'left' : 'right') + '.'];
+  if (!isSharp()) return ['', 'Out of focus. Drive the joystick ' + (S.z > 0 ? 'toward' : 'away from') + ' the patient.'];
+  if (S.filter) return ['ok', widthMM() < 4 ? 'Sharp. Open the beam wider to see the whole stained area.' : 'Sharp, wide and blue. The green patch is an abrasion.'];
+  return ['ok', widthMM() < 3 ? 'Sharp, with a thin slit. The curved band is the cornea, and the straight one is the iris.' : 'Sharp, with a wide beam. Good for a first look at the surface.'];
+}
+
+/* ---------- Panel ---------- */
+function buildCard(){
+  var c = byId[sel], el = $('card'), h = '<h2>' + c.name + '</h2>';
+  if (mode === 'explore' || solved) h += '<p>' + c.what + '</p><p>' + c.how + '</p><p class="trip">' + c.trip + '</p>';
+  if (c.toggle) h += '<button type="button" class="btn" id="tog"></button>';
+  else c.range.forEach(function(r){ h += '<label for="r-' + r[0] + '"><span>' + r[1] + '</span><output id="o-' + r[0] + '"></output><input type="range" id="r-' + r[0] + '" min="' + RANGE[r[0]][0] + '" max="' + RANGE[r[0]][1] + '" step="0.01"></label>'; });
+  el.innerHTML = h;
+  if (c.toggle) $('tog').onclick = function(){ change(c.id, c.toggle, S[c.toggle] ? 0 : 1); settle(); };
+  else c.range.forEach(function(r){
+    var i = $('r-' + r[0]);
+    // toward the patient is the right-hand end of the slider
+    var flip = r[0] === 'z' ? function(v){ return RANGE.z[0] + RANGE.z[1] - v; } : function(v){ return v; };
+    i.flip = flip;
+    i.oninput = function(){ change(c.id, r[0], flip(+i.value)); };
+    i.onchange = settle;
+  });
+}
+function refresh(){
+  dirty = true;
+  var c = byId[sel];
+  if (c.toggle){ var b = $('tog'); b.textContent = (S[c.toggle] ? c.on : c.off) + ' (tap to change)'; b.setAttribute('aria-pressed', S[c.toggle] ? 'true' : 'false'); }
+  else c.range.forEach(function(r){ var i = $('r-' + r[0]); i.value = i.flip(S[r[0]]); var t = r[2](S[r[0]]); $('o-' + r[0]).textContent = t; i.setAttribute('aria-valuetext', t); });
+  var d = diagnose(), st = $('status');
+  if (mode === 'fix' && !nudge) d = solved ? ['ok', 'Fixed.'] : ['', 'Work it out from the view and the machine.'];
+  if (st.textContent !== d[1]) st.textContent = d[1];
+  st.className = 'status ' + d[0];
+  C.forEach(function(k){ k.chip.setAttribute('aria-pressed', k.id === sel ? 'true' : 'false'); if (k.pin) k.pin.classList.toggle('on', k.id === sel); });
+}
+C.forEach(function(c){
+  var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + c.n + '</b>' + c.name;
+  b.onclick = function(){ select(c.id); }; $('list').appendChild(b); c.chip = b;
+});
+
+function showFix(){
+  var p = P[pi], n = Object.keys(touched).length, last = pi === P.length - 1;
+  $('fix-h').textContent = solved ? 'Fixed' : p.title;
+  $('fix-p').textContent = solved ? p.why + (p.key && n === 1 ? ' You went straight to it.' : '') + (last ? ' That was the last one.' : '') : p.text;
+  $('fix-hint').hidden = true; $('hint').hidden = solved; $('next').hidden = !solved;
+  $('next').textContent = last ? 'Start again' : 'Next problem';
+  buildCard();
+}
+function startProblem(i){ pi = i; solved = false; touched = {}; nudge = ''; Object.assign(S, READY, P[i].set); sel = 'drive'; showFix(); refresh(); }
+function setMode(m){
+  mode = m; nudge = '';
+  $('m-explore').setAttribute('aria-pressed', m === 'explore'); $('m-fix').setAttribute('aria-pressed', m === 'fix');
+  $('fix').hidden = m !== 'fix'; $('pins').hidden = m === 'fix'; $('listwrap').open = m === 'explore';
+  if (m === 'fix') startProblem(0);
+  else { solved = false; Object.assign(S, WALKUP); sel = 'power'; buildCard(); refresh(); }
+}
+$('m-explore').onclick = function(){ setMode('explore'); };
+$('m-fix').onclick = function(){ setMode('fix'); };
+$('reset').onclick = function(){ home(); if (mode === 'fix') startProblem(pi); else setMode('explore'); };
+$('hint').onclick = function(){ $('fix-hint').textContent = P[pi].hint; $('fix-hint').hidden = false; };
+$('next').onclick = function(){ startProblem((pi + 1) % P.length); };
+
+/* ---------- Eyepiece view, drawn in millimetres ---------- */
+var TW = 62, TH = 46, TS = 26;                     // face patch size in mm, pixels per mm
+function lids(x){                                   // palpebral opening centred on the pupil
+  x.beginPath(); x.moveTo(-14, 0.6); x.bezierCurveTo(-8, -7.4, 6, -7.6, 14.5, 1.2); x.bezierCurveTo(7, 6.6, -7, 6.6, -14, 0.6); x.closePath();
+}
+var face = (function(){
+  var c = document.createElement('canvas'); c.width = TW * TS; c.height = TH * TS;
+  var x = c.getContext('2d'), i, a, seed = 11, rnd = function(){ seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  x.scale(TS, TS); x.fillStyle = '#c99b7f'; x.fillRect(0, 0, TW, TH); x.translate(TW / 2, TH / 2); x.lineCap = 'round';
+  for (i = 0; i < 1400; i++){ x.fillStyle = rnd() < 0.5 ? 'rgba(120,70,50,.07)' : 'rgba(255,225,200,.07)'; x.beginPath(); x.arc((rnd() - .5) * TW, (rnd() - .5) * TH, 0.2 + rnd() * 0.5, 0, 7); x.fill(); }
+  x.strokeStyle = 'rgba(110,62,45,.55)'; x.lineWidth = 0.5; x.beginPath(); x.moveTo(-14, -3.5); x.bezierCurveTo(-7, -11.5, 7, -11.5, 15, -3); x.stroke();
+  x.strokeStyle = 'rgba(60,38,28,.75)'; x.lineWidth = 0.28;
+  for (i = 0; i < 190; i++){ a = -16 + 32 * rnd(); var by = -17.5 + a * a * 0.012 + (rnd() - .5) * 3.4; x.beginPath(); x.moveTo(a, by); x.lineTo(a - 1.8, by - 0.7 - rnd()); x.stroke(); }
+  x.save(); lids(x); x.clip();
+  x.fillStyle = '#ece5db'; x.fillRect(-20, -12, 40, 24);
+  x.strokeStyle = 'rgba(185,60,55,.4)';
+  for (i = 0; i < 34; i++){ var s = i % 2 ? 1 : -1, r = 13.5, t = (rnd() - .5) * 1.1; x.lineWidth = 0.06 + rnd() * 0.1; x.beginPath(); x.moveTo(s * r * Math.cos(t), r * Math.sin(t)); while (r > 6.6){ r -= 0.6; t += (rnd() - .5) * 0.09; x.lineTo(s * r * Math.cos(t), r * Math.sin(t)); } x.stroke(); }
+  x.fillStyle = '#cf8379'; x.beginPath(); x.ellipse(14, 1, 1.9, 1.4, 0, 0, 7); x.fill();
+  var g = x.createRadialGradient(0, 0, 1.8, 0, 0, 6); g.addColorStop(0, '#a5794a'); g.addColorStop(.35, '#6f8b86'); g.addColorStop(.9, '#4c6d78'); g.addColorStop(1, '#26363d');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.fill();
+  for (i = 0; i < 260; i++){ a = i / 260 * 6.2832; x.strokeStyle = rnd() < .5 ? 'rgba(215,232,225,.28)' : 'rgba(18,30,36,.35)'; x.lineWidth = 0.05 + rnd() * 0.07; x.beginPath(); x.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); var e = 3.4 + rnd() * 2.3, w = a + (rnd() - .5) * .07; x.lineTo(Math.cos(w) * e, Math.sin(w) * e); x.stroke(); }
+  x.fillStyle = '#07080a'; x.beginPath(); x.arc(0, 0, 1.9, 0, 7); x.fill();
+  g = x.createLinearGradient(0, -7, 0, -2.5); g.addColorStop(0, 'rgba(30,14,10,.6)'); g.addColorStop(1, 'rgba(30,14,10,0)'); x.fillStyle = g; x.fillRect(-20, -9, 40, 7);
+  x.restore();
+  lids(x); x.strokeStyle = '#a8695a'; x.lineWidth = 0.7; x.stroke();
+  x.strokeStyle = 'rgba(25,16,12,.9)'; x.lineWidth = 0.16;
+  for (i = 0; i < 60; i++){ a = -12 + 24 * i / 59; var u = (a + 14) / 28.5, uy = -5.7 * Math.sin(Math.PI * u) + 0.5; x.beginPath(); x.moveTo(a, uy); x.quadraticCurveTo(a * 1.08, uy - 0.6, a * 1.25, uy - 3 - rnd()); x.stroke();
+    if (i % 2){ var ly = 4.6 * Math.sin(Math.PI * u) + 0.8; x.beginPath(); x.moveTo(a, ly); x.lineTo(a * 1.12, ly + 1.4 + rnd() * .5); x.stroke(); } }
+  return c;
+})();
+var ocu = $('ocular'), ox = ocu.getContext('2d');
+function drawFace(){
+  ox.fillStyle = '#c99b7f'; ox.fillRect(-200, -120, 400, 240);
+  ox.drawImage(face, -TW / 2, -TH / 2, TW, TH);
+  ox.save(); ox.translate(64, 0); ox.scale(-1, 1); ox.drawImage(face, -TW / 2, -TH / 2, TW, TH); ox.restore();
+}
+function abrasion(){ ox.beginPath(); ox.moveTo(0.4, 0.8); ox.bezierCurveTo(1.6, 0, 3.6, 0.6, 3.9, 1.9); ox.bezierCurveTo(4.1, 3.1, 2.7, 3.7, 1.7, 3.3); ox.bezierCurveTo(0.5, 3.1, -0.4, 1.7, 0.4, 0.8); }
+function drawOcular(){
+  var W = ocu.width, s = W / 22, ex = (EYE_X - S.x) * 10, ey = -(S.chin - S.lift) * 10;   // eye centre in the field, mm
+  var w = widthMM(), h = slitMM(), blue = S.filter, off = S.z * 10 * 0.84;
+  ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over';
+  ox.fillStyle = '#000'; ox.fillRect(0, 0, W, W);
+  ox.setTransform(s, 0, 0, s, W / 2, W / 2);
+  ox.save(); ox.translate(ex, ey); ox.globalAlpha = 0.13; drawFace(); ox.restore();
+  if (isLit()){
+    // The beam comes in from the left at 40 degrees, so it lands further right on the deeper iris.
+    var shift = function(y){ var q = (y - ey) / 6.5, on = Math.abs(ex) < 9 ? Math.max(0, 1 - q * q) : 0; return off + 2.2 * Math.sqrt(on) * Math.min(1, 6 / (w + 3)); };
+    var k = 0.3 + 0.7 * S.bright, y, n = 28;
+    var beam = function(){
+      ox.beginPath();
+      for (y = 0; y <= n; y++){ var yy = -h / 2 + h * y / n, r = w > 10 ? Math.sqrt(Math.max(0, 1 - Math.pow(2 * yy / h, 2))) : 1; ox.lineTo(shift(yy) - w / 2 * r, yy); }
+      for (y = n; y >= 0; y--){ var y2 = -h / 2 + h * y / n, r2 = w > 10 ? Math.sqrt(Math.max(0, 1 - Math.pow(2 * y2 / h, 2))) : 1; ox.lineTo(shift(y2) + w / 2 * r2, y2); }
+      ox.closePath();
+    };
+    ox.save(); beam(); ox.clip(); ox.translate(ex, ey);
+    ox.globalAlpha = k; drawFace(); ox.globalAlpha = 1;
+    if (blue){
+      ox.globalCompositeOperation = 'multiply'; ox.fillStyle = '#2440d8'; ox.fillRect(-200, -120, 400, 240);
+      ox.globalCompositeOperation = 'lighter'; ox.globalAlpha = k;
+      ox.save(); lids(ox); ox.clip();
+      ox.fillStyle = 'rgba(40,120,50,.22)'; ox.fillRect(-15, -9, 30, 18);
+      ox.strokeStyle = 'rgba(110,255,90,.55)'; ox.lineWidth = 0.5; lids(ox); ox.stroke();
+      ox.shadowColor = '#5cff4a'; ox.shadowBlur = 14; ox.fillStyle = '#58e83c'; abrasion(); ox.fill(); ox.restore();
+    } else {
+      ox.globalCompositeOperation = 'soft-light'; ox.globalAlpha = S.bright; ox.fillStyle = '#fff4d8'; ox.fillRect(-200, -120, 400, 240);
+    }
+    ox.restore();
+    var thin = clamp((4 - w) / 2.5, 0, 1), hy = Math.min(h / 2, 5.2);
+    if (thin > 0 && Math.abs(ex) < 6 && Math.abs(ey) < 5){          // corneal section
+      ox.save(); ox.globalCompositeOperation = 'lighter'; ox.lineCap = 'butt';
+      ox.strokeStyle = blue ? 'rgba(60,110,255,' + 0.7 * k * thin + ')' : 'rgba(205,222,235,' + 0.75 * k * thin + ')';
+      ox.lineWidth = 0.35 + w * 0.55; ox.beginPath();
+      for (y = 0; y <= n; y++){ var cy = -hy + 2 * hy * y / n, q = cy / 6.5; ox.lineTo(off - 1.6 * (1 - q * q) + 0.4, cy + ey * 0.3); }
+      ox.stroke(); ox.restore();
+    }
+  }
+  ox.setTransform(1, 0, 0, 1, 0, 0);
+  var g = ox.createRadialGradient(W / 2, W / 2, W * .4, W / 2, W / 2, W * .5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); ox.fillStyle = g; ox.fillRect(0, 0, W, W);
+  var b = Math.max(0, Math.abs(S.z) - 0.08) * 1.5;                   // blur scales with the drawn size
+  ocu.style.filter = b > 0.05 ? 'blur(' + (b * ocu.clientWidth / 250 * 2.2).toFixed(2) + 'px)' : 'none';
+}
+
+/* ---------- 3D ---------- */
+var canvas = $('view'), stage = $('stage'), renderer = null, home = function(){}, render3D = function(){};
+function setup3D(){
+  var T = window.THREE;
+  if (!T) throw new Error('three.js did not load');
+  renderer = new T.WebGLRenderer({ canvas:canvas, antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  var scene = new T.Scene(); scene.background = new T.Color(0x0b1119);
+  var cam = new T.PerspectiveCamera(34, 1, 1, 400);
+  scene.add(new T.HemisphereLight(0xcfe0f2, 0x2a2420, 0.42));
+  var sun = new T.DirectionalLight(0xfff1dc, 0.68); sun.position.set(-34, 70, 48); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left:-45, right:45, top:55, bottom:-30, near:10, far:170 }); sun.shadow.bias = -0.0015; scene.add(sun);
+  var rim = new T.DirectionalLight(0x86b4e8, 0.4); rim.position.set(40, 30, -40); scene.add(rim);
+
+  var M = function(color, rough, metal){ return new T.MeshStandardMaterial({ color:color, roughness:rough == null ? 0.55 : rough, metalness:metal || 0 }); };
+  var enamel = M(0xd9dcd6, 0.42), dark = M(0x30363d, 0.5), steel = M(0xaab3bb, 0.28, 0.75), skin = M(0x8c7a70, 0.85), cloth = M(0x2f4a5c, 0.95), white = M(0xf2f2ee, 0.5);
+  var add = function(p, geo, mat, x, y, z){ var m = new T.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+  var cyl = function(a, b, h){ return new T.CylinderGeometry(a, b, h, 36); };
+  var slab = function(w, h, d, r){                                  // rounded box, centred
+    var s = new T.Shape(), a = w / 2 - .25, b = d / 2 - .25; r = Math.min(r, a, b);
+    s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b);
+    var g = new T.ExtrudeGeometry(s, { depth:h - .5, bevelEnabled:true, bevelSize:.25, bevelThickness:.25, bevelSegments:3, curveSegments:8 });
+    g.translate(0, 0, -(h - .5) / 2); g.rotateX(Math.PI / 2); return g;
+  };
+  var group = function(p, x, y, z){ var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); p.add(g); return g; };
+  /* a control owns its materials (for the highlight) and an oversized invisible hit shape */
+  var hits = [], ctl = {}, ghost = new T.MeshBasicMaterial({ visible:false });
+  var control = function(id, parent, x, y, z, hitGeo, pinUp){
+    var g = group(parent, x, y, z); g.mats = []; g.pinUp = pinUp;
+    var h = new T.Mesh(hitGeo, ghost); h.userData.id = id; g.add(h); hits.push(h); ctl[id] = g; return g;
+  };
+  var own = function(id, mat){ mat = mat.clone(); ctl[id].mats.push(mat); return mat; };
+  var knob = function(id, parent, r, len){                         // axis along +y, ribbed, with a pointer line
+    var g = group(parent), m = own(id, dark), i;
+    add(g, cyl(r, r, len), m); add(g, cyl(r * .8, r * .8, .2), own(id, steel), 0, len / 2 + .05, 0);
+    for (i = 0; i < 18; i++){ var a = i / 18 * 6.2832; add(g, new T.BoxGeometry(.16, len * .9, .16), m, Math.cos(a) * r, 0, Math.sin(a) * r); }
+    add(g, new T.BoxGeometry(.18, .12, r * .75), white, 0, len / 2 + .16, -r * .38); return g;
+  };
+
+  // table, rails, power box
+  add(scene, slab(62, 2, 44, 3), M(0x222c37, 0.8), 0, -1, 1);
+  add(scene, cyl(4, 4, 40), dark, 0, -22, 2);
+  [-1, 15].forEach(function(z){ add(scene, new T.BoxGeometry(46, .5, 1), steel, 3, .25, z); });
+  add(scene, slab(8.5, 5, 11, 1), enamel, -24, 2.5, 9);
+  var pw = control('power', scene, -24, 5.1, 11.6, new T.BoxGeometry(6, 3, 4), 3);
+  add(pw, new T.BoxGeometry(3.6, .5, 2.4), M(0x14181c), 0, 0, 0);
+  var rocker = add(pw, new T.BoxGeometry(3, .7, 1.8), own('power', M(0x5a2420, 0.4)), 0, .4, 0);
+  var pilotM = new T.MeshBasicMaterial({ color:0x20302a }); add(pw, new T.SphereGeometry(.42, 16, 12), pilotM, 2.9, .1, 0);
+  var br = control('bright', scene, -24, 5.9, 6.6, new T.CylinderGeometry(2.8, 2.8, 4), 3.4); var brK = knob('bright', br, 1.9, 1.6);
+
+  // headrest
+  [-10, 10].forEach(function(x){ add(scene, cyl(.75, .75, 45), steel, x, 22.5, -14); add(scene, slab(3.4, 1.2, 5, 1), dark, x, .6, -14); add(scene, cyl(.82, .82, .35), M(0xe4572e, .4), x, 31, -14); });
+  var band = add(scene, new T.TorusGeometry(10, .8, 12, 40, Math.PI), enamel, 0, 40, -14); band.rotation.x = Math.PI / 2; band.scale.set(1, .32, 1.7);
+  add(scene, new T.BoxGeometry(20, .9, .9), steel, 0, 45, -14);
+  var chin = control('chin', scene, -11.9, 13, -14, new T.SphereGeometry(3, 12, 8), 3.2); chin.rotation.z = Math.PI / 2; var chinK = knob('chin', chin, 1.8, 2);
+  var rest = group(scene), bar = add(rest, new T.BoxGeometry(20, 1, 1.2), steel, 0, 18.7, -14);
+  add(rest, slab(8, 1.3, 5, 2), white, 0, 19.9, -15);
+  // patient: a plain mannequin
+  var pt = group(rest, 0, 31, -20.7), sph = new T.SphereGeometry(1, 40, 28), blob = function(x, y, z, a, b, c, m){ var o = add(pt, sph, m || skin, x, y, z); o.scale.set(a, b, c); return o; };
+  blob(0, 2, 0, 7.4, 9.4, 9); blob(0, -4.6, 1.3, 5.6, 5.9, 6.6); blob(0, -2.2, 8.4, 1.2, 1.7, 1.5); blob(0, -.4, 8.2, .75, 2.2, 1);
+  blob(0, -5.4, 7.4, 2, .5, .7, M(0x7a5a54, .8)); [-1, 1].forEach(function(s){ blob(s * 7.3, -.5, -1, .7, 2, 1.3); blob(s * 3.2, 0, 7.5, 1.35, .95, 1.2, white); blob(s * 3.2, 0, 8.35, .55, .55, .4, M(0x1c2a30, .2)); });
+  blob(0, 4.4, -1.4, 7.7, 7.6, 8.7, M(0x3b322e, .95));
+  add(pt, cyl(3.7, 4.4, 14), skin, 0, -14, -3); blob(0, -25, -5, 19, 9, 8, cloth);
+
+  // the part the joystick drives
+  var base = group(scene); add(base, slab(24, 3.4, 17, 2), enamel, 0, 2.6, 6.5);
+  [-9, 9].forEach(function(x){ [-1, 15].forEach(function(z){ var w = add(base, cyl(1, 1, 1.4), dark, x, 1.3, z); w.rotation.z = Math.PI / 2; }); });
+  add(base, cyl(2.4, 3, 9), enamel, 0, 8.4, 0);
+  var lock = control('lock', base, -12.8, 2.8, 10, new T.SphereGeometry(2.5, 12, 8), 3); lock.rotation.z = Math.PI / 2; var lockK = group(lock); add(lockK, cyl(1.2, 1.2, 1.4), own('lock', dark)); add(lockK, new T.BoxGeometry(.8, 1, 4), own('lock', steel), 0, .7, 0);
+  var stick = group(base, 4.5, 4.3, 12);
+  add(stick, new T.SphereGeometry(1.7, 24, 12), dark, 0, 0, 0);
+  var lift = control('lift', stick, 0, 2.6, 0, cyl(2.3, 2.3, 2.4), 0); lift.pinSide = 3.2; var liftK = knob('lift', lift, 1.35, 1.5);
+  var drive = control('drive', stick, 0, 6.2, 0, cyl(2, 2, 5), 3.8); add(drive, cyl(.8, 1.05, 4.6), own('drive', dark), 0, -.4, 0); add(drive, new T.SphereGeometry(1.15, 24, 16), own('drive', dark), 0, 2, 0);
+
+  // everything that rises and falls
+  var L = group(base); add(L, cyl(1.5, 1.5, 22), steel, 0, 16, 0);
+  var scope = group(L, 0, 31, 0); add(scope, slab(5.4, 5.6, 9, 1.5), enamel, 0, 0, 2.5); var o = add(scope, cyl(2.1, 1.8, 3.4), dark, 0, 0, -3.4); o.rotation.x = -Math.PI / 2;
+  add(scope, slab(8, 4.4, 4, 1.4), enamel, 0, .5, 8);
+  [-3.1, 3.1].forEach(function(x){ var a = add(scope, cyl(1.35, 1.15, 5), dark, x, 1, 12); a.rotation.x = Math.PI / 2; a = add(scope, cyl(1.7, 1.5, 1.3), M(0x15191d, .8), x, 1, 14.8); a.rotation.x = Math.PI / 2; a = add(scope, cyl(1.05, 1.05, .1), M(0x5d86a8, .1, .3), x, 1, 15.5); a.rotation.x = Math.PI / 2; });
+  var arm = add(L, slab(3, 1.8, 11, 1.2), enamel, -2.6, 16.2, -3); arm.rotation.y = 0.71;
+  var tw = group(L, -5.1, 0, -5.9); tw.rotation.y = -40 * Math.PI / 180;
+  add(tw, cyl(1.5, 1.7, 11.5), enamel, 0, 22.5, 0);
+  add(tw, slab(2.2, 6.6, .7, .3), dark, 0, 31, 1.1); var mir = add(tw, new T.BoxGeometry(1.8, 2.6, .15), M(0xcfe4f4, .05, .9), 0, 31, .2); mir.rotation.x = -Math.PI / 4;
+  add(tw, cyl(1.8, 1.5, 9), enamel, 0, 38.7, 0); add(tw, cyl(2.8, 2.2, 5.4), dark, 0, 47.4, 0); [46, 47.2, 48.4].forEach(function(y){ add(tw, cyl(2.95, 2.95, .35), M(0x474f58, .5, .3), 0, y, 0); });
+  var wd = control('width', tw, 0, 21, 0, new T.BoxGeometry(8, 4.4, 4.4), 3), wk = []; add(wd, cyl(.5, .5, 5), steel).rotation.z = Math.PI / 2;
+  [-1, 1].forEach(function(s){ var g = group(wd, s * 2.7, 0, 0); g.rotation.z = -s * Math.PI / 2; wk.push(knob('width', g, 1.6, 1.4)); });
+  var sl = control('slit', tw, 0, 43.2, 0, cyl(3.4, 3.4, 2.8), 0); sl.pinSide = -4.6; var slK = knob('slit', sl, 2.45, 1.7);
+  var fl = control('filter', tw, 0, 37.6, 0, new T.BoxGeometry(6.5, 2.8, 7), 0); fl.pinSide = -5; var flK = group(fl); add(flK, new T.BoxGeometry(.5, .5, 4), own('filter', steel), 0, 0, 2.6); add(flK, new T.SphereGeometry(.75, 20, 14), own('filter', M(0x2b55e6, .35)), 0, 0, 4.6);
+  // light
+  var beamM = new T.MeshBasicMaterial({ color:0xfff0c4, transparent:true, opacity:.4, blending:T.AdditiveBlending, depthWrite:false }), bg = new T.BoxGeometry(1, 1, 9.4); bg.translate(0, 0, -4.7);
+  var beam = new T.Mesh(bg, beamM); beam.position.set(0, 31, 0); tw.add(beam);
+  var glow = new T.PointLight(0xfff0c4, 0, 12, 2); glow.position.set(0, 31, -5.4); tw.add(glow);
+
+  // camera orbit
+  var az = -.98, el = .34, dist = 106, tgt = new T.Vector3(-4, 20, -1);
+  home = function(){ az = -.98; el = .34; dirty = true; };
+  var W = 1, H = 1;
+  var place = function(){ var d = dist * Math.max(1, 1 / cam.aspect); cam.position.set(tgt.x + d * Math.sin(az) * Math.cos(el), tgt.y + d * Math.sin(el), tgt.z + d * Math.cos(az) * Math.cos(el)); cam.lookAt(tgt); };
+  new ResizeObserver(function(){ W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); dirty = true; }).observe(stage);
+
+  // picking and dragging
+  var ray = new T.Raycaster(), v2 = new T.Vector2(), hover = null, held = null, px = 0, py = 0, moved = 0;
+  var pick = function(e){ var r = canvas.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(v2, cam); var h = ray.intersectObjects(hits)[0]; return h ? h.object.userData.id : null; };
+  var setHover = function(id){ if (id === hover) return; hover = id; canvas.classList.toggle('hot', !!id); $('tip').textContent = id ? (mode === 'fix' && !solved ? 'Drag or tap to use this' : byId[id].name + (byId[id].toggle ? ': tap' : id === 'drive' ? ': drag in any direction' : ': drag sideways')) : 'Drag the background to look around'; dirty = true; };
+  canvas.addEventListener('touchstart', function(e){ if (pick(e.touches[0])) e.preventDefault(); }, { passive:false });   // a finger on a knob turns it, elsewhere it can still scroll
+  canvas.addEventListener('pointerdown', function(e){ held = pick(e) || 'orbit'; px = e.clientX; py = e.clientY; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag'); if (held !== 'orbit') select(held); });
+  canvas.addEventListener('pointermove', function(e){
+    if (!held){ setHover(pick(e)); return; }
+    var dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (held === 'orbit'){ az -= dx * .008; el = clamp(el + dy * .006, .02, 1.35); dirty = true; return; }
+    var c = byId[held]; if (c.toggle) return;
+    if (held === 'drive'){                                         // follow the pointer across the tabletop
+      if (S.lock){ if (moved > 6) change('drive'); return; }
+      var k = .022, sx = dx * k, sz = dy * k;
+      change('drive', 'x', S.x + sx * Math.cos(az) + sz * Math.sin(az)); change('drive', 'z', S.z - sx * Math.sin(az) + sz * Math.cos(az)); return;
+    }
+    var key = c.range[0][0], R = RANGE[key]; change(held, key, S[key] + (dx - dy) / 260 * (R[1] - R[0]));
+  });
+  var release = function(e){ if (!held) return; var id = held; held = null; canvas.classList.remove('drag'); if (e.type === 'pointerup' && id !== 'orbit' && byId[id].toggle && moved < 10) change(id, byId[id].toggle, S[byId[id].toggle] ? 0 : 1); settle(); };
+  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', function(){ if (!held) setHover(null); });
+
+  C.forEach(function(c){ var b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.textContent = c.n; b.tabIndex = -1; b.setAttribute('aria-label', c.name); b.onclick = function(){ select(c.id); }; $('pins').appendChild(b); c.pin = b; });
+
+  var p3 = new T.Vector3(), right = new T.Vector3(), amber = new T.Color(0xf4b63c);
+  render3D = function(){
+    base.position.set(S.x, 0, S.z); L.position.y = S.lift; rest.position.y = S.chin;
+    rocker.rotation.x = S.power ? .2 : -.2; pilotM.color.set(S.power ? 0x5dff8a : 0x20302a);
+    brK.rotation.y = 2.4 - S.bright * 4.8; chinK.rotation.y = S.chin * 1.6; lockK.rotation.y = S.lock ? Math.PI / 2 : 0; liftK.rotation.y = -S.lift * 2;
+    stick.rotation.set(clamp(S.z * .07, -.3, .3), 0, clamp(-(S.x - EYE_X) * .05, -.3, .3));
+    wk[0].rotation.y = S.width * 4; wk[1].rotation.y = -S.width * 4; slK.rotation.y = S.slit * 4; flK.rotation.y = S.filter ? .75 : -.55;
+    var lit = isLit(), col = S.filter ? 0x3b63ff : 0xfff0c4; beam.visible = !!lit; beam.scale.set(Math.max(.12, widthMM() / 10), slitMM() / 10, 1);
+    beamM.color.set(col); beamM.opacity = .2 + .6 * S.bright; glow.color.set(col); glow.intensity = lit ? (.4 + 1.6 * S.bright) * Math.min(1, .3 + widthMM() / 6) : 0;
+    for (var id in ctl){ var e = id === sel && mode === 'explore' ? .5 : id === hover ? .3 : 0; ctl[id].mats.forEach(function(m){ m.emissive.copy(amber); m.emissiveIntensity = e; }); }
+    place(); renderer.render(scene, cam);
+    if (mode !== 'explore') return;
+    right.setFromMatrixColumn(cam.matrixWorld, 0);
+    C.forEach(function(c){ var g = ctl[c.id]; g.getWorldPosition(p3); p3.y += g.pinUp; if (g.pinSide) p3.addScaledVector(right, g.pinSide); p3.project(cam); c.pin.style.transform = 'translate(' + ((p3.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - p3.y) / 2 * H).toFixed(1) + 'px)'; });
+  };
+}
+try { setup3D(); } catch (e) { $('fail').style.display = 'flex'; canvas.style.display = 'none'; }
+
+(function frame(){ requestAnimationFrame(frame); if (!dirty) return; dirty = false; render3D(); drawOcular(); })();
+new ResizeObserver(function(){ dirty = true; }).observe(ocu);
+setMode('explore');
+})();
+</script>
+</body>
+</html>
