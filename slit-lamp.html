@@ -42,7 +42,6 @@ header p{margin:0;color:var(--muted);max-width:60ch}
 .tag.r span{transform:translateX(-100%)}
 .tag.c span{transform:translateX(-50%)}
 .examiner{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-family:var(--font-mono);font-size:.7rem;color:var(--muted);opacity:0;pointer-events:none;white-space:nowrap}
-.fail{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
 .controls{display:grid;gap:14px;align-content:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend,.lab{padding:0;margin:0 0 6px;font-size:.72rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -119,6 +118,21 @@ footer{max-width:none;border-top:1px solid var(--line);padding-top:14px}
   .scope{position:sticky;top:0;z-index:4;padding:6px 0 2px}
   .stage{width:100%;max-height:43svh}
 }
+
+/* A native image gallery remains usable in script-restricted file viewers.
+   Measure the live canvas offscreen until its first frame is ready. */
+html:not(.running) #reset,html:not(.running) #sun,.running #atlas {display:none}
+html:not(.running) .layout{position:absolute;top:0;left:0;width:100%;visibility:hidden;pointer-events:none}
+#atlas{min-width:0}
+#explain{margin:0 0 18px;color:var(--muted);font-size:.91rem;max-width:74ch}
+.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px}
+#atlas figure{margin:0;break-inside:avoid;border-top:1px solid var(--line);padding-top:14px;min-width:0}
+#atlas h2{font-size:1.07rem;font-weight:600;letter-spacing:-.015em;margin:0}
+#atlas span{font-size:.81rem;color:var(--muted)}
+#atlas picture,#atlas img{display:block;width:100%;height:auto;border-radius:11px}
+#atlas picture{margin:10px 0}
+#atlas figure p{font-size:.94rem;color:#d3dee7;margin:0}
+@media(max-width:740px){.plates{grid-template-columns:minmax(0,1fr);gap:18px}}
 </style>
 </head>
 <body>
@@ -128,6 +142,33 @@ footer{max-width:none;border-top:1px solid var(--line);padding-top:14px}
     <h1>Slit lamp findings</h1>
     <button class="reset" id="reset">↺ Reset view</button>
   </header>
+<section id="atlas" aria-label="Rendered examples">
+<p id="explain">Scroll through 12 simulated views. For interactive controls, open this page in a browser with JavaScript and WebGL enabled.</p>
+<div class="plates"><figure><figcaption><h2>Positive Seidel sign</h2><span>Cobalt blue · Fluorescein</span></figcaption>
+<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="assets/slit-lamp/sequence.webp"><img src="assets/slit-lamp/seidel.jpg" alt="Positive Seidel sign, cobalt blue · fluorescein" width="695" height="489"></picture><p>Watch for a small, irregular patch of clearing as aqueous slowly dilutes the dye near the wound.</p></figure>
+<figure><figcaption><h2>Microhyphema</h2><span>White slit</span></figcaption>
+<picture><img src="assets/slit-lamp/microhyphema.jpg" alt="Microhyphema, white slit" width="695" height="489" loading="lazy"></picture><p>Look between the illuminated cornea and iris for scattered red cells. There is no blood level.</p></figure>
+<figure><figcaption><h2>Hyphema</h2><span>Broad white</span></figcaption>
+<picture><img src="assets/slit-lamp/hyphema.jpg" alt="Hyphema, broad white" width="695" height="489" loading="lazy"></picture><p>Trace the horizontal upper edge of the blood in front of the inferior iris.</p></figure>
+<figure><figcaption><h2>Hypopyon</h2><span>Broad white</span></figcaption>
+<picture><img src="assets/slit-lamp/hypopyon.jpg" alt="Hypopyon, broad white" width="695" height="489" loading="lazy"></picture><p>Compare the cream-colored layer of white cells with the blood level in hyphema.</p></figure>
+<figure><figcaption><h2>UV keratitis</h2><span>Cobalt blue · Fluorescein</span></figcaption>
+<picture><img src="assets/slit-lamp/uv.jpg" alt="UV keratitis, cobalt blue · fluorescein" width="695" height="489" loading="lazy"></picture><p>Fine punctate defects take up fluorescein across the exposed cornea.</p></figure>
+<figure><figcaption><h2>Corneal foreign body with rust ring</h2><span>Broad white</span></figcaption>
+<picture><img src="assets/slit-lamp/foreign.jpg" alt="Corneal foreign body with rust ring, broad white" width="695" height="489" loading="lazy"></picture><p>The dark fragment sits inside a rust-colored ring.</p></figure>
+<figure><figcaption><h2>Normal eye</h2><span>Broad white</span></figcaption>
+<picture><img src="assets/slit-lamp/normal.jpg" alt="Normal eye, broad white" width="695" height="489" loading="lazy"></picture><p>The iris is visible through the clear cornea.</p></figure>
+<figure><figcaption><h2>Cell and flare</h2><span>White slit</span></figcaption>
+<picture><img src="assets/slit-lamp/cells.jpg" alt="Cell and flare, white slit" width="695" height="489" loading="lazy"></picture><p>Individual cells appear as points of light. Flare makes the path of the beam visible.</p></figure>
+<figure><figcaption><h2>Linear abrasion</h2><span>Cobalt blue · Fluorescein</span></figcaption>
+<picture><img src="assets/slit-lamp/abrasion.jpg" alt="Linear abrasion, cobalt blue · fluorescein" width="695" height="489" loading="lazy"></picture><p>Dye collects along a linear epithelial defect.</p></figure>
+<figure><figcaption><h2>Geographic abrasion</h2><span>Cobalt blue · Fluorescein</span></figcaption>
+<picture><img src="assets/slit-lamp/geo.jpg" alt="Geographic abrasion, cobalt blue · fluorescein" width="695" height="489" loading="lazy"></picture><p>The broad patch of staining shows where a sheet of epithelium is missing.</p></figure>
+<figure><figcaption><h2>Corneal ulcer</h2><span>Broad white</span></figcaption>
+<picture><img src="assets/slit-lamp/ulcer.jpg" alt="Corneal ulcer, broad white" width="695" height="489" loading="lazy"></picture><p>Look for the pale stromal infiltrate under white light.</p></figure>
+<figure><figcaption><h2>HSV dendrite</h2><span>Cobalt blue · Fluorescein</span></figcaption>
+<picture><img src="assets/slit-lamp/dendrite.jpg" alt="HSV dendrite, cobalt blue · fluorescein" width="695" height="489" loading="lazy"></picture><p>Trace the narrow branches to the small bulbs at their tips.</p></figure>
+</div></section>
   <div class="layout">
     <div class="viewcol">
     <div class="scope">
@@ -139,7 +180,6 @@ footer{max-width:none;border-top:1px solid var(--line);padding-top:14px}
       <div class="tag r" id="tag-beam"><span>Slit beam, 45°</span></div>
       <div class="tag" id="tag-dome"><span>Cornea</span></div>
       <div class="examiner" id="examiner">Microscope looks from here ▲</div>
-      <div class="fail" id="fail">This view needs WebGL, which this browser did not provide. Try a current version of Safari, Chrome or Edge.</div>
     </div>
     <div class="readout"><span id="count-label"></span><b id="count"></b></div>
     </div>
@@ -243,7 +283,26 @@ footer{max-width:none;border-top:1px solid var(--line);padding-top:14px}
 var $ = function(id){ return document.getElementById(id); };
 var canvas = $('view'), stage = $('stage'), dirty=true;
 
-function fail(){ document.querySelector('.controls').hidden=true; $('fail').style.display = 'flex'; canvas.style.display = 'none'; }
+let ready=false,stopped=false;
+function fail(){
+  stopped=true;
+  document.documentElement.classList.remove('running');
+  $('explain').textContent='The 3D view couldn’t start here. Scroll through all 12 rendered examples below, or open this page in a browser with WebGL enabled for interactive controls.';
+}
+canvas.addEventListener('webglcontextlost',fail);
+function showAfterFirstFrame(){
+  const probe=document.createElement('canvas');
+  probe.width=32;probe.height=24;
+  const ctx=probe.getContext('2d');
+  if(ctx){
+    ctx.drawImage(canvas,0,0,32,24);
+    const pixels=ctx.getImageData(0,0,32,24).data;
+    if(!pixels.some((value,i)=>i%4!==3 && value>26)){fail();return;}
+  }
+  ready=true;
+  document.documentElement.classList.add('running');
+  resize();
+}
 if (!window.THREE) { fail(); return; }
 
 /* ---------- Anatomy, in millimetres. +z points at the examiner. ---------- */
@@ -278,7 +337,7 @@ var FINDINGS = {
   dendrite: {name:'HSV dendrite', light:'cobalt', cue:'Follow the branches to their tips', detail:'Small terminal bulbs are a clue to herpes simplex epithelial keratitis. Zoom in and compare with a linear abrasion.'},
   uv: {name:'UV keratitis', light:'cobalt', cue:'Look for fine punctate staining', detail:'Tiny epithelial defects are scattered across the exposed cornea. This pattern can occur after UV exposure and is usually bilateral.'},
   foreign: {name:'Metallic foreign body', light:'wide', center:[2.38,-1.1], cue:'Find the fragment and rust ring', detail:'Zoom in on the dark fragment and the rust in the surrounding cornea. Add fluorescein and use cobalt blue to see the adjacent epithelial defect.'},
-  seidel: {name:'Positive Seidel sign', light:'cobalt', center:[.65,-.7], cue:'Watch the dye below the wound', detail:'Aqueous washes through the dye, leaving a dark stream with bright green edges. This indicates a full-thickness leak. A negative test cannot exclude an open globe.'}
+  seidel: {name:'Positive Seidel sign', light:'cobalt', center:[.56,.79], cue:'Watch the dye at the wound', detail:'A small amount of aqueous slowly dilutes the fluorescein. Look for a patch of clearing that spreads just beyond the wound. This indicates a full-thickness leak. A negative test cannot exclude an open globe.'}
 };
 var FLARE_DESC = [
   ['None', 'The beam is invisible in the aqueous'],
@@ -380,13 +439,15 @@ var SURF_FS = BEAM_GLSL+OPTICS+`
     vec3 slit=base*uAmbient*head+mix(base,vec3(.62,.60,.58),uHaze)*beamMask(vW)*max(dot(n,-uL),0.)*1.85;
     vec3 white=base*vec3(1.09,1.02,.96)*(.9-.024*p.x);
     float reflectance=dot(base,vec3(.38,.48,.14));
-    vec3 blue=vec3(.053,.34,1.22)*reflectance+vec3(.005,.02,.092);
+    vec3 blue=vec3(.088,.45,1.12)*reflectance+vec3(.006,.029,.084);
     if(!sclera){
       // With focus on the epithelium, soften the iris behind the staining.
       float defocus=texture2D(uMap,vUv,2.45).g;
-      blue=mix(blue,vec3(.023,.13,.49)*(.32+defocus),.57);
-      blue*=.76+.28*fuzz(p*.57);
+      blue=mix(blue,vec3(.042,.19,.37)*(.31+defocus),.74);
+      blue*=.73+.18*fuzz(p*.57);
     }
+    // Off-axis illumination fades across the aperture, with the iris out of focus.
+    blue*=.58+.49*exp(-.066*dot(p+vec2(1.9,-.3),p+vec2(1.9,-.3)));
     vec3 broad=mix(white,blue,uCobalt)*field(p)*head;
     if(sclera) broad+=uDye*uCobalt*vec3(.03,.16,.013)*fuzz(p*2.)*field(p);
     gl_FragColor=vec4(mix(slit,broad,uFlat)*scatter,1.);
@@ -522,8 +583,11 @@ var cornea = new THREE.Mesh(corneaGeo, new THREE.ShaderMaterial({
       vec2 e=q-vec2(.41,.32);
       glint+=.048*exp(-dot(e,e)*17.)+.21*exp(-dot(e,e)*1300.);
       glint+=.02*exp(-abs(e.y+.28*e.x)*28.)*smoothstep(0.,.4,q.x);
-      vec3 spec=mix(vec3(1.,.975,.89),vec3(.52,.81,1.3),uCobalt);
-      gl_FragColor=vec4(vec3(.60,.76,.92)*f*uSheen+spec*glint*uSpec*step(0.,dot(n,v)),1.);
+      vec3 spec=mix(vec3(1.,.975,.89),vec3(.39,.74,1.25),uCobalt);
+      vec2 spot=vW.xy+vec2(1.6,-.78);
+      float veil=uCobalt*field(vW.xy)*(.36+.64*exp(-dot(spot,spot)*.065));
+      vec3 scatter=vec3(.012,.062,.15)*veil*(.87+.13*fuzz(vW.xy*5.));
+      gl_FragColor=vec4(vec3(.60,.76,.92)*f*uSheen+scatter+spec*glint*uSpec*step(0.,dot(n,v)),1.);
     }`,
   transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide
 }));
@@ -605,7 +669,7 @@ function stainTexture(kind){
         else x.lineTo(X(a),Y(b));
       });
       x.stroke();
-      for(const [a,b] of (both?[points[0],points.at(-1)]:[points.at(-1)])){
+      for(const [a,b] of (both?[points[0],points[points.length-1]]:[points[points.length-1]])){
         x.beginPath();x.ellipse(X(a),Y(b),px*width*.93,px*width*1.12,rnd()*3,0,2*Math.PI);x.fill();
       }
     }
@@ -653,10 +717,10 @@ const stain=new THREE.Mesh(corneaGeo,new THREE.ShaderMaterial({
     vec3 t=texture2D(uStain,(p+warp)/13.08+.5).rgb;
     float energy=mix(.24+.83*beamMask(vW),.27+.76*field(p),uFlat);
     float feather=texture2D(uStain,(p+warp)/13.08+.5,1.85).r;
-    float stainAmt=(.81*t.r+.22*feather)*(.63+.22*speck+.38*mottling);
+    float stainAmt=(.73*t.r+.29*feather)*(.59+.18*speck+.35*mottling+.12*fuzz(p*1.2));
     float opacity=smoothstep(.02,1.,t.g)*(.85+.13*speck);
     vec3 tissue=mix(vec3(.95,.94,.87),vec3(.28,.54,.97),uCobalt);
-    float center=0., trail=0., fragment=0.;
+    float center=0., fragment=0.;
     if(uMetal>.5){
       vec2 q=p-vec2(2.38,-1.1);
       vec2 jag=q+warp*.83;
@@ -674,33 +738,39 @@ const stain=new THREE.Mesh(corneaGeo,new THREE.ShaderMaterial({
       stainAmt=(1.-fragment)*(.34+.53*mottling+.19*speck)*(1.-smoothstep(.36,.51,r));
     }
     if(uLeak>.5){
-      float y=.96-p.y;
-      float x=p.x-.68;
-      float slit=length(vec2(x*1.32,y*6.-2.8*x)+warp);
-      float wound=1.-smoothstep(.26,.48,slit);
-      opacity=wound*.45;
-      float travel=y-uTime*1.65;
-      float f=fuzz(vec2(travel*1.22,8.));
-      float line=x-.104*y-.065*sin(y*1.37)-.16*(f-.5)*smoothstep(0.,2.,y);
-      float turbulence=fuzz(vec2(travel*1.34,line*7.));
-      float width=.045+max(y,0.)*(.054+.041*f+.047*turbulence);
-      float dist=abs(line)+(.026+.011*y)*(speck-.5)+.12*(turbulence-.5);
-      float extent=smoothstep(-.1,.18,y)*(1.-smoothstep(4.95,6.55,y));
-      center=(1.-smoothstep(width*.38,width*1.03,dist))*extent;
-      float edge=abs(dist-width);
-      trail=exp(-edge/(.054+width*.56))*(.39+.38*f+.34*turbulence)*extent;
-      float plume=exp(-dist/(.18+width))*extent;
-      float eddy=fuzz(vec2(line*13.,travel*1.7));
-      float pool=exp(-x*x*.65-y*y*.39);
-      float mixZone=exp(-abs(line)/(width+.48))*extent;
-      stainAmt=wound*.73+trail*(.45+.74*eddy)+.31*plume*eddy
-        +pool*(.26+.43*mottling)+mixZone*(.12+.49*eddy)*f;
+      // Slow, focal dilution. All distances are in corneal millimetres.
+      vec2 q=vec2(p.x-.68,.96-p.y);
+      float cut=length(vec2(q.x*1.35,(q.y-.37*q.x)*6.0)+warp*.5);
+      float wound=1.-smoothstep(.26,.49,cut);
+      opacity=wound*.32;
+      // Fresh aqueous first displaces the nearby film, then mixes back into it.
+      float phase=fract(uTime/8.);
+      float spread=smoothstep(0.,.78,phase);
+      float refill=smoothstep(.70,1.,phase);
+      float advance=spread*(1.-refill);
+      vec2 filmPos=q+vec2(.08*advance,-.14*advance);
+      float irregular=fuzz(filmPos*2.7+.7)-.5;
+      vec2 eddy=vec2(irregular,fuzz(filmPos*3.1+8.)-.5);
+      vec2 local=q+.14*eddy+.018*(speck-.5);
+      // A narrow origin and two overlapping, off-axis pockets. No vertical jet.
+      vec2 a=(local-vec2(-.08,.11)*advance)/vec2(.082+.22*advance,.071+.19*advance);
+      vec2 b=(local-vec2(-.34,.40)*advance)/vec2(.095+.185*advance,.08+.225*advance);
+      b.x+=.36*sin(b.y*1.95+.25);
+      float dilution=exp(-dot(a,a)*.95)+advance*.67*exp(-dot(b,b)*.84);
+      center=.84*(1.-exp(-2.42*dilution))*(1.-.17*refill);
+      vec2 bed=(q+vec2(.12,-.16)+.14*eddy)/vec2(1.08,.79);
+      float pool=exp(-dot(bed,bed)*.79);
+      float mixing=4.*center*(1.-center);
+      stainAmt=wound*.37+pool*(.51+.19*irregular+.09*mottling)
+        +mixing*(.115+.12*irregular)+.12*exp(-cut*1.13);
     }
     float wet=fuzz(vec2(p.x*2.4,p.y*5.+.13*sin(uTime*.73)));
     float lake=exp(-abs(p.y+5.84-.03*p.x*p.x)*10.);
-    float film=t.b*(.13+.15*wet)+lake*(.51+.55*mottling);
+    float film=t.b*(.14+.18*wet)+lake*(.48+.45*mottling);
+    float halo=texture2D(uStain,(p+warp)/13.08+.5,3.45).r;
+    stainAmt=stainAmt*.94+.13*halo;
     float coverage=uDye*clamp((stainAmt*1.11+film)*(1.-center)*(1.-fragment),0.,1.);
-    vec3 green=mix(vec3(.012,.69,.15),vec3(.45,1.07,.09),smoothstep(.12,.89,stainAmt+film));
+    vec3 green=mix(vec3(.026,.67,.20),vec3(.32,1.03,.14),smoothstep(.12,.89,stainAmt+film));
     vec3 dye=mix(vec3(1.,.58,.04),green,uCobalt);
     float alpha=coverage*mix(.51,1.,uCobalt);
     float total=opacity*(1.-alpha)+alpha;
@@ -745,9 +815,9 @@ var lids = new THREE.Mesh(lidGeo, new THREE.ShaderMaterial({
       vec3 skin=mix(vec3(.69,.38,.31),vec3(.56,.35,.23),smoothstep(.3,1.,d))*m;
       skin*=.52+.46*exp(-pow(abs(d-.28)*4.,2.));
       vec3 col=skin*(uAmbient+.26*beamMask(vW));
-      vec3 lit=mix(skin,vec3(.035,.12,.61)*m,uCobalt);
+      vec3 lit=mix(skin,vec3(.058,.21,.53)*m,uCobalt);
       lit+=glint*vec3(.68,.94,1.);
-      lit=mix(lit,mix(vec3(.89,.55,.034),vec3(.24,1.,.063),uCobalt),uDye*film*(.55+.47*moist));
+      lit=mix(lit,mix(vec3(.89,.55,.034),vec3(.24,1.,.063),uCobalt),uDye*film*(.25+.53*moist)*(bot>top ? 1. : .28));
       gl_FragColor=vec4(mix(col,lit*(field(p)+film*uDye*.32),uFlat),1.);
     }`
 }));
@@ -1100,6 +1170,7 @@ function refresh(){
 function openFinding(id){
   const f=FINDINGS[id];
   state.lesion=picker.value=id;
+  if(id==='seidel')uTime.value=reduceMotion?4.5:0;
   state.light=f.light;
   state.cells=3;state.flare=1;
   $('cells-3').checked=$('flare-1').checked=true;
@@ -1111,7 +1182,7 @@ function openFinding(id){
   $('view-exam').checked=$('beam-tall').checked=true;
   setSweep(1.2);
   setAuto(!reduceMotion && f.light==='white');
-  setZoom(id==='foreign'?1.5:1);
+  setZoom(id==='seidel'?1.6:id==='foreign'?1.5:1);
   refresh();
 }
 radio('light',v=>{state.light=v;refresh();});
@@ -1160,6 +1231,7 @@ window.addEventListener('hashchange',fromHash);
 const clock=new THREE.Clock();
 let tAccum=0,lastTick=0;
 function frame(){
+  if(stopped)return;
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.08);
   if(document.hidden)return;
@@ -1171,7 +1243,7 @@ function frame(){
   const vT=slit?state.view:0;
   if(!state.paused){
     tAccum+=dt;
-    uTime.value=tAccum;
+    uTime.value=state.lesion==='seidel'?uTime.value+dt:tAccum;
     if(state.auto && !dragging && slit){
       autoPhase+=dt*.45;
       setSweep(1.35+2.6*Math.sin(autoPhase));
@@ -1192,6 +1264,7 @@ function frame(){
     if(c!==lastCount){lastCount=c;countEl.textContent=c;}
   }
   renderer.render(scene,camera);
+  if(!ready)showAfterFirstFrame();
 }
 frame();
 })();
