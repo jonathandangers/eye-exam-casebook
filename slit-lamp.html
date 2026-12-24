@@ -331,12 +331,12 @@ var FINDINGS = {
   microhyphema: {name:'Microhyphema', light:'white', cue:'Look for circulating red blood cells', detail:'Sweep through the chamber, then switch to broad white light. There’s no settled blood level. Color alone is unreliable for identifying cells on exam.'},
   hyphema: {name:'Hyphema', light:'wide', layer:'blood', height:2.6, cue:'Find the upper edge of the blood', detail:'Blood settles in the inferior anterior chamber. Change the layer height and watch how much of the iris and pupil it obscures.'},
   hypopyon: {name:'Hypopyon', light:'wide', layer:'leukocytes', height:1.7, cue:'Look just above the inferior limbus', detail:'White cells have settled into a cream-colored layer in front of the iris. Compare its upper edge with the blood level in hyphema.'},
-  abrasion: {name:'Linear abrasion', group:'Cornea', light:'cobalt', center:[-.4,-1], cue:'Trace the scratch', detail:'Fluorescein collects in a narrow epithelial defect. Switch to broad white light and turn off the dye to inspect the underlying cornea.'},
-  geo: {name:'Geographic abrasion', light:'cobalt', cue:'Follow the irregular border', detail:'A broad area of missing epithelium takes up dye. Compare the clear underlying cornea with the white infiltrate of an ulcer.'},
+  abrasion: {name:'Linear abrasion', group:'Cornea', light:'cobalt', center:[-.4,-1], cue:'Trace the scratch', detail:'Switch to broad white light and turn off fluorescein. Look for the faint, uneven reflection along the scratch. The stroma underneath is clear.'},
+  geo: {name:'Geographic abrasion', light:'cobalt', center:[.45,-.35], cue:'Follow the irregular border', detail:'Turn off fluorescein under broad white light. Trace the faint edge of the defect. Compare the translucent surface with the denser infiltrate of the ulcer.'},
   ulcer: {name:'Corneal ulcer', light:'wide', center:[1,-.7], cue:'Locate the infiltrate first', detail:'Look for a white stromal opacity. Add fluorescein and switch to cobalt blue to see the epithelial defect over the same spot.'},
   dendrite: {name:'HSV dendrite', light:'cobalt', cue:'Follow the branches to their tips', detail:'Small terminal bulbs are a clue to herpes simplex epithelial keratitis. Zoom in and compare with a linear abrasion.'},
   uv: {name:'UV keratitis', light:'cobalt', cue:'Look for fine punctate staining', detail:'Tiny epithelial defects are scattered across the exposed cornea. This pattern can occur after UV exposure and is usually bilateral.'},
-  foreign: {name:'Metallic foreign body', light:'wide', center:[2.38,-1.1], cue:'Find the fragment and rust ring', detail:'Zoom in on the dark fragment and the rust in the surrounding cornea. Add fluorescein and use cobalt blue to see the adjacent epithelial defect.'},
+  foreign: {name:'Metallic foreign body', light:'wide', center:[2.38,-1.1], cue:'Find the fragment and rust ring', detail:'Switch to the white slit and sweep across the fragment and rust ring. Add fluorescein and use cobalt blue to see the surrounding epithelial defect.'},
   seidel: {name:'Positive Seidel sign', light:'cobalt', center:[.56,.79], cue:'Watch the dye at the wound', detail:'A small amount of aqueous slowly dilutes the fluorescein. Look for a patch of clearing that spreads just beyond the wound. This indicates a full-thickness leak. A negative test cannot exclude an open globe.'}
 };
 var FLARE_DESC = [
@@ -703,12 +703,15 @@ function stainTexture(kind){
 const STAINS={};
 for(const id of ['normal','abrasion','geo','ulcer','dendrite','uv']) STAINS[id]=stainTexture(id);
 const uStain={value:STAINS.normal}, uMetal={value:0}, uLeak={value:0};
+const uAbrasion={value:0};
+const uFragmentCenter={value:new THREE.Vector2(...FINDINGS.foreign.center)};
 const stain=new THREE.Mesh(corneaGeo,new THREE.ShaderMaterial({
-  uniforms:withBeam({uStain,uMetal,uLeak}),
+  uniforms:withBeam({uStain,uMetal,uLeak,uAbrasion,uFragmentCenter}),
   vertexShader:SURF_VS,
   fragmentShader:BEAM_GLSL+OPTICS+`
   uniform sampler2D uStain;
-  uniform float uMetal,uLeak;
+  uniform float uMetal,uLeak,uAbrasion;
+  uniform vec2 uFragmentCenter;
   varying vec3 vW;
   void main(){
     vec2 p=vW.xy;
@@ -720,9 +723,19 @@ const stain=new THREE.Mesh(corneaGeo,new THREE.ShaderMaterial({
     float stainAmt=(.73*t.r+.29*feather)*(.59+.18*speck+.35*mottling+.12*fuzz(p*1.2));
     float opacity=smoothstep(.02,1.,t.g)*(.85+.13*speck);
     vec3 tissue=mix(vec3(.95,.94,.87),vec3(.28,.54,.97),uCobalt);
+    // Superficial scatter follows the epithelial margin. The stromal infiltrate
+    // is a separate texture channel and remains exclusive to the ulcer.
+    if(uAbrasion>.5 && uCobalt<.5){
+      float bed=smoothstep(.05,.86,t.r);
+      float edge=4.*feather*(1.-feather);
+      float variation=.62+.38*mottling+.16*(speck-.5);
+      float glisten=pow(fuzz(p*6.+cameraPosition.x*.056),3.);
+      opacity=variation*(bed*.135+edge*(.19+.14*glisten));
+      tissue=vec3(.90,.94,.98);
+    }
     float center=0., fragment=0.;
     if(uMetal>.5){
-      vec2 q=p-vec2(2.38,-1.1);
+      vec2 q=p-uFragmentCenter;
       vec2 jag=q+warp*.83;
       float r=length(jag);
       float rust=(1.-smoothstep(.45,.62,r))*(.68+.32*speck);
@@ -772,7 +785,7 @@ const stain=new THREE.Mesh(corneaGeo,new THREE.ShaderMaterial({
     float coverage=uDye*clamp((stainAmt*1.11+film)*(1.-center)*(1.-fragment),0.,1.);
     vec3 green=mix(vec3(.026,.67,.20),vec3(.32,1.03,.14),smoothstep(.12,.89,stainAmt+film));
     vec3 dye=mix(vec3(1.,.58,.04),green,uCobalt);
-    float alpha=coverage*mix(.51,1.,uCobalt);
+    float alpha=coverage*mix(mix(.51,.28,uAbrasion),1.,uCobalt);
     float total=opacity*(1.-alpha)+alpha;
     vec3 result=(tissue*opacity*(1.-alpha)+dye*alpha)/max(total,.001);
     gl_FragColor=vec4(result*energy,total);
@@ -1081,15 +1094,29 @@ function updateTags(e){
 
 /* ---------- Controls ---------- */
 var sweepEl = $('sweep'), autoEl = $('auto');
-var SWEEP_MIN = parseFloat(sweepEl.min), SWEEP_MAX = parseFloat(sweepEl.max);
+// Sweep position is the beam intercept on the iris plane, not corneal x.
+// Project the selected point on the anterior sphere along the angled beam.
+function surfaceIntercept([x,y]){
+  const z=G.CA+Math.sqrt(G.RA*G.RA-x*x-y*y);
+  return x+z*Nvec.z/Nvec.x;
+}
+const chamberSweep={mid:1.35,radius:2.6,max:4.4};
+const cornealSweep={mid:2.6,radius:3.8,max:6.6};
+let sweepRange=chamberSweep, autoPhase=0;
 function setSweep(v, fromSlider){
   dirty=true;
-  state.sweep = Math.min(SWEEP_MAX, Math.max(SWEEP_MIN, v));
+  state.sweep = Math.min(sweepRange.max, Math.max(Number(sweepEl.min), v));
   U.uP0.value.x = state.sweep;
   if (!fromSlider) sweepEl.value = state.sweep.toFixed(2);
 }
-function setAuto(on){ state.auto = on; autoEl.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) autoPhase = Math.asin(Math.max(-1, Math.min(1, (state.sweep - 1.35) / 2.6))); }
-var autoPhase = 0;
+function setAuto(on){
+  state.auto=on;
+  autoEl.setAttribute('aria-pressed',String(on));
+  if(on){
+    const offset=(state.sweep-sweepRange.mid)/sweepRange.radius;
+    autoPhase=Math.asin(Math.max(-1,Math.min(1,offset)));
+  }
+}
 function descHTML(d){ return d[0] + '<small>' + d[1] + '</small>'; }
 const picker=$('finding'), countEl=$('count');
 let group=picker;
@@ -1151,6 +1178,7 @@ function refresh(){
   cells.geometry.setDrawRange(0,uCount.value);
   uStain.value=STAINS[id]||STAINS.normal;
   uMetal.value=+(id==='foreign');
+  uAbrasion.value=+(id==='abrasion'||id==='geo');
   uLeak.value=+(id==='seidel');
   uDye.value=+state.dye;
   uInflamed.value=+['uv','ulcer','hypopyon','foreign','dendrite'].includes(id);
@@ -1159,8 +1187,10 @@ function refresh(){
   uSpec.value=slit ? .045 : 1;
   U.uHalfW.value=!slit?30:state.beam==='tall' ? .15 : .5;
   U.uHalfH.value=!slit?30:state.beam==='tall' ? (f.layer ? 5.5 : 4) : .5;
+  // A short beam centered at y=0 would miss inferior corneal lesions.
+  U.uP0.value.y=slit && state.beam==='sq' && f.center ? f.center[1] : 0;
   volume.visible=slit;
-  stain.visible=state.dye || !!uMetal.value || !!uLeak.value || id==='ulcer';
+  stain.visible=state.dye || !!uMetal.value || !!uLeak.value || id==='ulcer' || (uAbrasion.value===1 && !blue);
   if(slit) state.yaw=state.yawT=0;
   else state.view=state.viewT=0;
   if(!state.view)$('view-exam').checked=true;
@@ -1180,7 +1210,9 @@ function openFinding(id){
   state.paused=reduceMotion;
   state.height=f.height||2;
   $('view-exam').checked=$('beam-tall').checked=true;
-  setSweep(1.2);
+  sweepRange=f.layer || id==='cells' || id==='microhyphema' ? chamberSweep : cornealSweep;
+  sweepEl.max=sweepRange.max;
+  setSweep(f.center ? surfaceIntercept(f.center) : 1.2);
   setAuto(!reduceMotion && f.light==='white');
   setZoom(id==='seidel'?1.6:id==='foreign'?1.5:1);
   refresh();
@@ -1245,8 +1277,9 @@ function frame(){
     tAccum+=dt;
     uTime.value=state.lesion==='seidel'?uTime.value+dt:tAccum;
     if(state.auto && !dragging && slit){
-      autoPhase+=dt*.45;
-      setSweep(1.35+2.6*Math.sin(autoPhase));
+      // Keep the peak travel speed constant for the wider corneal sweep.
+      autoPhase+=dt*.45*chamberSweep.radius/sweepRange.radius;
+      setSweep(sweepRange.mid+sweepRange.radius*Math.sin(autoPhase));
     }
     if(uCount.value)stepCells(dt,tAccum);
   }
